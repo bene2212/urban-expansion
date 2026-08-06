@@ -5,9 +5,11 @@ import com.urbanexpansion.city.CityId;
 import com.urbanexpansion.city.CityManager;
 import com.urbanexpansion.config.CommonConfig;
 import com.urbanexpansion.save.SavedDataAccess;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.saveddata.SavedData;
 
 import java.util.LinkedHashSet;
@@ -105,10 +107,10 @@ public final class LandManager {
 
     /**
      * Kauft einen Chunk für {@code city}: prüft Besitz, Angrenzung, Chunklimit und Guthaben,
-     * bucht den konfigurierten Preis von der Stadtkasse ab und trägt das Grundstück ein.
-     * Synchronisiert die MineColonies-Chunk-Claim-Capability nicht selbst — das übernimmt der
-     * Aufrufer über {@link MineColoniesClaimSync}, da nur dort MineColonies-Klassen referenziert
-     * werden sollen.
+     * bucht den nach Land Value berechneten Preis (siehe {@link #priceOf}) von der Stadtkasse ab
+     * und trägt das Grundstück ein. Synchronisiert die MineColonies-Chunk-Claim-Capability nicht
+     * selbst — das übernimmt der Aufrufer über {@link MineColoniesClaimSync}, da nur dort
+     * MineColonies-Klassen referenziert werden sollen.
      */
     public static PurchaseResult purchase(MinecraftServer server, CityId cityId, ChunkKey chunk) {
         Optional<City> city = CityManager.byId(server, cityId);
@@ -121,7 +123,7 @@ public final class LandManager {
             ownedChunks.add(plot.chunk());
         }
 
-        long price = CommonConfig.LAND.chunkPrice.get();
+        long price = priceOf(server, chunk, city.get().center());
         PurchaseResult result = evaluatePurchase(
                 chunk, ownedChunks, ownerOf(server, chunk).isPresent(),
                 CommonConfig.LAND.maxChunksPerCity.get(), city.get().treasuryBalance(), price
@@ -134,6 +136,20 @@ public final class LandManager {
         CityManager.markDirty(server);
         record(server, cityId, chunk);
         return PurchaseResult.SUCCESS;
+    }
+
+    /**
+     * Berechnet den aktuellen Kaufpreis eines Chunks anhand seines Land Value (siehe
+     * {@link LandValueCalculator}), relativ zu {@code cityCenter} (üblicherweise
+     * {@code City#center()}). Funktioniert auch für noch nicht gekaufte Chunks, damit der Preis
+     * vor dem Kauf angezeigt werden kann.
+     */
+    public static long priceOf(MinecraftServer server, ChunkKey chunk, BlockPos cityCenter) {
+        ServerLevel level = server.getLevel(chunk.dimension());
+        LevelChunk levelChunk = level.getChunk(chunk.pos().x, chunk.pos().z);
+        int landValue = LandValueCalculator.calculate(levelChunk, cityCenter, CommonConfig.LAND_VALUE).total();
+        long price = landValue * CommonConfig.LAND_VALUE.coinsPerLandValuePoint.get();
+        return Math.max(price, CommonConfig.LAND_VALUE.minPrice.get());
     }
 
     /**

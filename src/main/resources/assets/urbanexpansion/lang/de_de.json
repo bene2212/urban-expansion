@@ -8,8 +8,17 @@
   "urbanexpansion.configuration.startingCapital": "Startkapital",
   "urbanexpansion.configuration.startAreaRadiusChunks": "Startgebiet-Radius (Chunks)",
   "urbanexpansion.configuration.land": "Grundstücke",
-  "urbanexpansion.configuration.chunkPrice": "Chunk-Preis",
   "urbanexpansion.configuration.maxChunksPerCity": "Max. Chunks pro Stadt",
+  "urbanexpansion.configuration.landValue": "Land Value",
+  "urbanexpansion.configuration.waterWeight": "Wasser-Gewichtung",
+  "urbanexpansion.configuration.forestWeight": "Wald-Gewichtung",
+  "urbanexpansion.configuration.heightWeight": "Höhen-Gewichtung",
+  "urbanexpansion.configuration.distanceWeight": "Entfernungs-Gewichtung",
+  "urbanexpansion.configuration.idealHeight": "Ideale Höhe",
+  "urbanexpansion.configuration.heightTolerance": "Höhentoleranz",
+  "urbanexpansion.configuration.maxDistanceChunks": "Max. Entfernung (Chunks)",
+  "urbanexpansion.configuration.coinsPerLandValuePoint": "Münzen pro Land-Value-Punkt",
+  "urbanexpansion.configuration.minPrice": "Mindestpreis",
 
   "urbanexpansion.city.founded": "Stadt %s gegründet! Startkapital: %s Münzen.",
 
@@ -21,5 +30,6 @@
   "urbanexpansion.land.buy.insufficientFunds": "Die Stadtkasse kann sich diesen Chunk nicht leisten.",
   "urbanexpansion.land.buy.cityNotFound": "Die Daten deiner Stadt konnten nicht gefunden werden.",
   "urbanexpansion.land.info.owned": "Dieser Chunk gehört %s.",
-  "urbanexpansion.land.info.unclaimed": "Dieser Chunk ist unbeansprucht."
+  "urbanexpansion.land.info.unclaimed": "Dieser Chunk ist unbeansprucht.",
+  "urbanexpansion.land.info.unclaimedWithPrice": "Dieser Chunk ist unbeansprucht. Preis für deine Stadt: %s Münzen."
 }

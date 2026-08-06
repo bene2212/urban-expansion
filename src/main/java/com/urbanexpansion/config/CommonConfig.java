@@ -17,12 +17,14 @@ public final class CommonConfig {
     public static final General GENERAL;
     public static final CityConfig CITY;
     public static final LandConfig LAND;
+    public static final LandValueConfig LAND_VALUE;
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
         GENERAL = new General(builder);
         CITY = new CityConfig(builder);
         LAND = new LandConfig(builder);
+        LAND_VALUE = new LandValueConfig(builder);
         SPEC = builder.build();
     }
 
@@ -73,19 +75,68 @@ public final class CommonConfig {
      * Einstellungen zum Grundstückssystem (Phase 2).
      */
     public static final class LandConfig {
-        public final ModConfigSpec.LongValue chunkPrice;
         public final ModConfigSpec.IntValue maxChunksPerCity;
 
         LandConfig(ModConfigSpec.Builder builder) {
             builder.comment("Einstellungen zum Grundstückssystem").push("land");
 
-            chunkPrice = builder
-                    .comment("Preis eines Chunks beim Kauf (bis Land Value in Phase 3 eingeführt wird, ein fester Wert).")
-                    .defineInRange("chunkPrice", 250L, 0L, Long.MAX_VALUE);
-
             maxChunksPerCity = builder
                     .comment("Maximale Anzahl an Chunks (inkl. Startgebiet), die eine Stadt besitzen darf.")
                     .defineInRange("maxChunksPerCity", 64, 1, Integer.MAX_VALUE);
+
+            builder.pop();
+        }
+    }
+
+    /**
+     * Einstellungen zum Land Value (Phase 3). Der Grundstückspreis eines Chunks ergibt sich aus
+     * seinen Land-Value-Punkten (siehe {@code LandValueCalculator}) multipliziert mit
+     * {@link #coinsPerLandValuePoint}, mindestens aber {@link #minPrice}.
+     */
+    public static final class LandValueConfig {
+        public final ModConfigSpec.IntValue waterWeight;
+        public final ModConfigSpec.IntValue forestWeight;
+        public final ModConfigSpec.IntValue heightWeight;
+        public final ModConfigSpec.IntValue distanceWeight;
+        public final ModConfigSpec.IntValue idealHeight;
+        public final ModConfigSpec.IntValue heightTolerance;
+        public final ModConfigSpec.IntValue maxDistanceChunks;
+        public final ModConfigSpec.LongValue coinsPerLandValuePoint;
+        public final ModConfigSpec.LongValue minPrice;
+
+        LandValueConfig(ModConfigSpec.Builder builder) {
+            builder.comment("Einstellungen zum Land Value (beeinflusst den Grundstückspreis)").push("landValue");
+
+            waterWeight = builder
+                    .comment("Maximale Land-Value-Punkte für Wasser im Chunk.")
+                    .defineInRange("waterWeight", 20, 0, 1000);
+            forestWeight = builder
+                    .comment("Maximale Land-Value-Punkte für Wald im Chunk.")
+                    .defineInRange("forestWeight", 15, 0, 1000);
+            heightWeight = builder
+                    .comment("Maximale Land-Value-Punkte für eine ideale Geländehöhe.")
+                    .defineInRange("heightWeight", 15, 0, 1000);
+            distanceWeight = builder
+                    .comment("Maximale Land-Value-Punkte für Nähe zum Rathaus.")
+                    .defineInRange("distanceWeight", 50, 0, 1000);
+
+            idealHeight = builder
+                    .comment("Geländehöhe (Y), die den vollen Höhen-Punktwert ergibt.")
+                    .defineInRange("idealHeight", 70, -64, 320);
+            heightTolerance = builder
+                    .comment("Wie viele Blöcke Abweichung von idealHeight bis der Höhen-Punktwert auf 0 sinkt.")
+                    .defineInRange("heightTolerance", 25, 1, 320);
+
+            maxDistanceChunks = builder
+                    .comment("Entfernung (in Chunks) vom Rathaus, ab der der Distanz-Punktwert 0 ist.")
+                    .defineInRange("maxDistanceChunks", 20, 1, 1000);
+
+            coinsPerLandValuePoint = builder
+                    .comment("Münzen Grundstückspreis pro Land-Value-Punkt.")
+                    .defineInRange("coinsPerLandValuePoint", 10L, 0L, Long.MAX_VALUE);
+            minPrice = builder
+                    .comment("Mindestpreis eines Chunks, unabhängig vom Land Value.")
+                    .defineInRange("minPrice", 50L, 0L, Long.MAX_VALUE);
 
             builder.pop();
         }

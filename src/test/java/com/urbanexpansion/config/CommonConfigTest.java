@@ -28,7 +28,16 @@ class CommonConfigTest {
 
     @Test
     void landDefaultsArePositive() {
-        assertEquals(250L, CommonConfig.LAND.chunkPrice.getDefault());
         assertEquals(64, CommonConfig.LAND.maxChunksPerCity.getDefault());
+    }
+
+    @Test
+    void landValueDefaultsArePositive() {
+        assertEquals(20, CommonConfig.LAND_VALUE.waterWeight.getDefault());
+        assertEquals(15, CommonConfig.LAND_VALUE.forestWeight.getDefault());
+        assertEquals(15, CommonConfig.LAND_VALUE.heightWeight.getDefault());
+        assertEquals(50, CommonConfig.LAND_VALUE.distanceWeight.getDefault());
+        assertEquals(10L, CommonConfig.LAND_VALUE.coinsPerLandValuePoint.getDefault());
+        assertEquals(50L, CommonConfig.LAND_VALUE.minPrice.getDefault());
     }
 }

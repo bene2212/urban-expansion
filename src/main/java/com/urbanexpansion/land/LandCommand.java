@@ -5,7 +5,6 @@ import com.minecolonies.api.colony.IColonyManager;
 import com.urbanexpansion.city.City;
 import com.urbanexpansion.city.CityId;
 import com.urbanexpansion.city.CityManager;
-import com.urbanexpansion.config.CommonConfig;
 import com.urbanexpansion.events.LandClaimedEvent;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -51,13 +50,16 @@ public final class LandCommand {
         CityId cityId = new CityId(colony.getDimension(), colony.getID());
         ChunkKey chunk = new ChunkKey(colony.getDimension(), new ChunkPos(player.blockPosition()));
 
+        Optional<City> city = CityManager.byId(source.getServer(), cityId);
+        long price = city.map(c -> LandManager.priceOf(source.getServer(), chunk, c.center())).orElse(0L);
+
         LandManager.PurchaseResult result = LandManager.purchase(source.getServer(), cityId, chunk);
 
         if (result == LandManager.PurchaseResult.SUCCESS) {
             MineColoniesClaimSync.claim(level, chunk.pos(), colony.getID());
             LandPlot plot = new LandPlot(chunk, cityId, System.currentTimeMillis());
             NeoForge.EVENT_BUS.post(new LandClaimedEvent(plot));
-            source.sendSuccess(() -> Component.translatable("urbanexpansion.land.buy.success", CommonConfig.LAND.chunkPrice.get()), true);
+            source.sendSuccess(() -> Component.translatable("urbanexpansion.land.buy.success", price), true);
             return 1;
         }
 
@@ -73,14 +75,26 @@ public final class LandCommand {
         ChunkKey chunk = new ChunkKey(level.dimension(), new ChunkPos(player.blockPosition()));
         Optional<CityId> owner = LandManager.ownerOf(source.getServer(), chunk);
 
-        if (owner.isEmpty()) {
+        if (owner.isPresent()) {
+            Optional<City> city = CityManager.byId(source.getServer(), owner.get());
+            String cityName = city.map(City::name).orElse("?");
+            source.sendSuccess(() -> Component.translatable("urbanexpansion.land.info.owned", cityName), false);
+            return 1;
+        }
+
+        // Für unbeanspruchte Chunks lässt sich der Preis nur relativ zur eigenen Stadt anzeigen.
+        IColony colony = IColonyManager.getInstance().getIColonyByOwner(level, player);
+        Optional<City> ownColony = colony == null
+                ? Optional.empty()
+                : CityManager.byId(source.getServer(), new CityId(colony.getDimension(), colony.getID()));
+
+        if (ownColony.isEmpty()) {
             source.sendSuccess(() -> Component.translatable("urbanexpansion.land.info.unclaimed"), false);
             return 1;
         }
 
-        Optional<City> city = CityManager.byId(source.getServer(), owner.get());
-        String cityName = city.map(City::name).orElse("?");
-        source.sendSuccess(() -> Component.translatable("urbanexpansion.land.info.owned", cityName), false);
+        long price = LandManager.priceOf(source.getServer(), chunk, ownColony.get().center());
+        source.sendSuccess(() -> Component.translatable("urbanexpansion.land.info.unclaimedWithPrice", price), false);
         return 1;
     }
 
