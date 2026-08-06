@@ -15,7 +15,7 @@ class CityFoundedEventTest {
 
     @Test
     void carriesTheFoundedCity() {
-        City city = new City(new CityId(Level.OVERWORLD, 1), UUID.randomUUID(), "Beispielstadt", new BlockPos(0, 64, 0), 500L, 1, 1L);
+        City city = new City(new CityId(Level.OVERWORLD, 1), UUID.randomUUID(), "Beispielstadt", new BlockPos(0, 64, 0), 500L, 1, 1L, 500L, 0L);
 
         CityFoundedEvent event = new CityFoundedEvent(city);
 

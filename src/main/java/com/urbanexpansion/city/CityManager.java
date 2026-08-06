@@ -29,14 +29,17 @@ public final class CityManager {
      * Startgebiet, persistiert sie sofort und gibt sie zurück.
      */
     public static City found(MinecraftServer server, CityId id, UUID owner, String name, BlockPos center) {
+        long startingCapital = CommonConfig.CITY.startingCapital.get();
         City city = new City(
                 id,
                 owner,
                 name,
                 center,
-                CommonConfig.CITY.startingCapital.get(),
+                startingCapital,
                 CommonConfig.CITY.startAreaRadiusChunks.get(),
-                System.currentTimeMillis()
+                System.currentTimeMillis(),
+                startingCapital,
+                0L
         );
         data(server).cities().put(id, city);
         data(server).setDirty();

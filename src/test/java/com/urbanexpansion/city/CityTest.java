@@ -16,7 +16,7 @@ class CityTest {
 
     private static City exampleCity() {
         CityId id = new CityId(Level.OVERWORLD, 1);
-        return new City(id, UUID.randomUUID(), "Beispielstadt", new BlockPos(100, 64, 100), 500L, 1, 12345L);
+        return new City(id, UUID.randomUUID(), "Beispielstadt", new BlockPos(100, 64, 100), 500L, 1, 12345L, 500L, 0L);
     }
 
     @Test
@@ -46,5 +46,42 @@ class CityTest {
         assertEquals(original.treasuryBalance(), loaded.treasuryBalance());
         assertEquals(original.startAreaRadiusChunks(), loaded.startAreaRadiusChunks());
         assertEquals(original.foundedAt(), loaded.foundedAt());
+        assertEquals(original.totalIncome(), loaded.totalIncome());
+        assertEquals(original.totalExpenses(), loaded.totalExpenses());
+    }
+
+    @Test
+    void recordIncomeIncreasesBalanceAndTotalIncome() {
+        City city = exampleCity();
+
+        city.recordIncome(100L);
+
+        assertEquals(600L, city.treasuryBalance());
+        assertEquals(600L, city.totalIncome());
+        assertEquals(0L, city.totalExpenses());
+    }
+
+    @Test
+    void recordExpenseDecreasesBalanceAndIncreasesTotalExpenses() {
+        City city = exampleCity();
+
+        city.recordExpense(200L);
+
+        assertEquals(300L, city.treasuryBalance());
+        assertEquals(500L, city.totalIncome());
+        assertEquals(200L, city.totalExpenses());
+    }
+
+    @Test
+    void multipleTransactionsAccumulateCorrectly() {
+        City city = exampleCity();
+
+        city.recordIncome(300L);
+        city.recordExpense(100L);
+        city.recordExpense(50L);
+
+        assertEquals(650L, city.treasuryBalance());
+        assertEquals(800L, city.totalIncome());
+        assertEquals(150L, city.totalExpenses());
     }
 }

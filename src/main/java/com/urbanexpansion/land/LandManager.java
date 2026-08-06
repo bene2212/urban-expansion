@@ -4,6 +4,7 @@ import com.urbanexpansion.city.City;
 import com.urbanexpansion.city.CityId;
 import com.urbanexpansion.city.CityManager;
 import com.urbanexpansion.config.CommonConfig;
+import com.urbanexpansion.economy.EconomyManager;
 import com.urbanexpansion.save.SavedDataAccess;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
@@ -107,10 +108,11 @@ public final class LandManager {
 
     /**
      * Kauft einen Chunk für {@code city}: prüft Besitz, Angrenzung, Chunklimit und Guthaben,
-     * bucht den nach Land Value berechneten Preis (siehe {@link #priceOf}) von der Stadtkasse ab
-     * und trägt das Grundstück ein. Synchronisiert die MineColonies-Chunk-Claim-Capability nicht
-     * selbst — das übernimmt der Aufrufer über {@link MineColoniesClaimSync}, da nur dort
-     * MineColonies-Klassen referenziert werden sollen.
+     * bucht den nach Land Value berechneten Preis (siehe {@link #priceOf}) über
+     * {@link EconomyManager#withdraw} von der Stadtkasse ab und trägt das Grundstück ein.
+     * Synchronisiert die MineColonies-Chunk-Claim-Capability nicht selbst — das übernimmt der
+     * Aufrufer über {@link MineColoniesClaimSync}, da nur dort MineColonies-Klassen referenziert
+     * werden sollen.
      */
     public static PurchaseResult purchase(MinecraftServer server, CityId cityId, ChunkKey chunk) {
         Optional<City> city = CityManager.byId(server, cityId);
@@ -132,8 +134,9 @@ public final class LandManager {
             return result;
         }
 
-        city.get().setTreasuryBalance(city.get().treasuryBalance() - price);
-        CityManager.markDirty(server);
+        if (EconomyManager.withdraw(server, cityId, price) != EconomyManager.TransactionResult.SUCCESS) {
+            return PurchaseResult.INSUFFICIENT_FUNDS;
+        }
         record(server, cityId, chunk);
         return PurchaseResult.SUCCESS;
     }

@@ -31,5 +31,10 @@
   "urbanexpansion.land.buy.cityNotFound": "Could not find your city's data.",
   "urbanexpansion.land.info.owned": "This chunk belongs to %s.",
   "urbanexpansion.land.info.unclaimed": "This chunk is unclaimed.",
-  "urbanexpansion.land.info.unclaimedWithPrice": "This chunk is unclaimed. Price for your city: %s coins."
+  "urbanexpansion.land.info.unclaimedWithPrice": "This chunk is unclaimed. Price for your city: %s coins.",
+
+  "urbanexpansion.economy.treasury.deposited": "Deposited %s coins into the city treasury.",
+  "urbanexpansion.economy.treasury.withdrawn": "Withdrew %s coins from the city treasury.",
+  "urbanexpansion.economy.treasury.insufficientFunds": "The city treasury does not have enough coins.",
+  "urbanexpansion.economy.treasury.cityNotFound": "Could not find your city's data."
 }

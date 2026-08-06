@@ -12,8 +12,10 @@ import java.util.UUID;
 /**
  * Eine Stadt: 1:1 mit einer MineColonies-Kolonie verknüpft (siehe {@link CityId}).
  *
- * <p>Enthält ausschliesslich die in Phase 1 ("Stadtgründung") vorgesehenen Daten. Steuern,
- * Einnahmen/Ausgaben und Grundstückskauf kommen erst in späteren Phasen hinzu.</p>
+ * <p>Die Stadtkasse ({@link #treasuryBalance}) lebt bewusst hier statt in einer eigenen
+ * Wirtschafts-Datenstruktur (1 Stadt = 1 Kasse, gleicher Lebenszyklus). Die Regeln, wer Geld
+ * bewegen darf, gehören ins {@code economy}-Modul ({@code EconomyManager}); diese Klasse bietet
+ * dafür nur die rohen, unvalidierten Mutatoren {@link #recordIncome} und {@link #recordExpense}.</p>
  */
 public final class City {
 
@@ -31,8 +33,11 @@ public final class City {
 
     private String name;
     private long treasuryBalance;
+    private long totalIncome;
+    private long totalExpenses;
 
-    public City(CityId id, UUID owner, String name, BlockPos center, long treasuryBalance, int startAreaRadiusChunks, long foundedAt) {
+    public City(CityId id, UUID owner, String name, BlockPos center, long treasuryBalance, int startAreaRadiusChunks,
+                long foundedAt, long totalIncome, long totalExpenses) {
         this.id = id;
         this.owner = owner;
         this.name = name;
@@ -40,6 +45,8 @@ public final class City {
         this.treasuryBalance = treasuryBalance;
         this.startAreaRadiusChunks = startAreaRadiusChunks;
         this.foundedAt = foundedAt;
+        this.totalIncome = totalIncome;
+        this.totalExpenses = totalExpenses;
     }
 
     public CityId id() {
@@ -66,8 +73,31 @@ public final class City {
         return treasuryBalance;
     }
 
-    public void setTreasuryBalance(long treasuryBalance) {
-        this.treasuryBalance = treasuryBalance;
+    public long totalIncome() {
+        return totalIncome;
+    }
+
+    public long totalExpenses() {
+        return totalExpenses;
+    }
+
+    /**
+     * Bucht eine Einnahme: erhöht Kasse und {@link #totalIncome}. Keine Validierung — ob eine
+     * Buchung überhaupt zulässig ist, entscheidet der aufrufende Service (z. B.
+     * {@code EconomyManager}).
+     */
+    public void recordIncome(long amount) {
+        treasuryBalance += amount;
+        totalIncome += amount;
+    }
+
+    /**
+     * Bucht eine Ausgabe: verringert Kasse, erhöht {@link #totalExpenses}. Keine Validierung (z. B.
+     * ob genug Guthaben vorhanden ist) — das prüft der aufrufende Service vorher.
+     */
+    public void recordExpense(long amount) {
+        treasuryBalance -= amount;
+        totalExpenses += amount;
     }
 
     public int startAreaRadiusChunks() {
@@ -100,6 +130,8 @@ public final class City {
     private static final String KEY_TREASURY = "treasury";
     private static final String KEY_START_AREA_RADIUS = "startAreaRadiusChunks";
     private static final String KEY_FOUNDED_AT = "foundedAt";
+    private static final String KEY_TOTAL_INCOME = "totalIncome";
+    private static final String KEY_TOTAL_EXPENSES = "totalExpenses";
 
     public CompoundTag save(CompoundTag tag) {
         tag.put(KEY_ID, id.save(new CompoundTag()));
@@ -109,6 +141,8 @@ public final class City {
         tag.putLong(KEY_TREASURY, treasuryBalance);
         tag.putInt(KEY_START_AREA_RADIUS, startAreaRadiusChunks);
         tag.putLong(KEY_FOUNDED_AT, foundedAt);
+        tag.putLong(KEY_TOTAL_INCOME, totalIncome);
+        tag.putLong(KEY_TOTAL_EXPENSES, totalExpenses);
         return tag;
     }
 
@@ -121,7 +155,9 @@ public final class City {
                 BlockPos.of(tag.getLong(KEY_CENTER)),
                 tag.getLong(KEY_TREASURY),
                 tag.getInt(KEY_START_AREA_RADIUS),
-                tag.getLong(KEY_FOUNDED_AT)
+                tag.getLong(KEY_FOUNDED_AT),
+                tag.getLong(KEY_TOTAL_INCOME),
+                tag.getLong(KEY_TOTAL_EXPENSES)
         );
     }
 }

@@ -31,5 +31,10 @@
   "urbanexpansion.land.buy.cityNotFound": "Die Daten deiner Stadt konnten nicht gefunden werden.",
   "urbanexpansion.land.info.owned": "Dieser Chunk gehört %s.",
   "urbanexpansion.land.info.unclaimed": "Dieser Chunk ist unbeansprucht.",
-  "urbanexpansion.land.info.unclaimedWithPrice": "Dieser Chunk ist unbeansprucht. Preis für deine Stadt: %s Münzen."
+  "urbanexpansion.land.info.unclaimedWithPrice": "Dieser Chunk ist unbeansprucht. Preis für deine Stadt: %s Münzen.",
+
+  "urbanexpansion.economy.treasury.deposited": "%s Münzen in die Stadtkasse eingezahlt.",
+  "urbanexpansion.economy.treasury.withdrawn": "%s Münzen aus der Stadtkasse entnommen.",
+  "urbanexpansion.economy.treasury.insufficientFunds": "Die Stadtkasse hat nicht genug Münzen.",
+  "urbanexpansion.economy.treasury.cityNotFound": "Die Daten deiner Stadt konnten nicht gefunden werden."
 }

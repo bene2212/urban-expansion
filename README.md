@@ -6,7 +6,7 @@ Designprinzipien und Phasenplan siehe [CLAUDE.md](CLAUDE.md).
 
 ## Status
 
-**Phase 3 – Land Value** (siehe CLAUDE.md).
+**Phase 4 – Wirtschaft** (siehe CLAUDE.md).
 
 Umgesetzt:
 
@@ -35,11 +35,16 @@ Umgesetzt:
   über `config: landValue.*Weight`). Der Grundstückspreis ergibt sich daraus
   (`config: landValue.coinsPerLandValuePoint`, Mindestpreis `landValue.minPrice`) und ersetzt den
   festen Preis aus Phase 2.
+- **Wirtschaft**: `EconomyManager` ist jetzt der einzige Ort, der die Stadtkasse bewegen darf
+  (`deposit`/`withdraw`, mit Guthabenprüfung); `LandManager` bucht Grundstückskäufe darüber statt
+  die Kasse direkt zu mutieren. `City` führt neben dem Saldo jetzt auch `totalIncome`/
+  `totalExpenses`. Da es vor Steuern (Phase 5) noch keine echte Einnahmequelle gibt, gibt es ein
+  OP-Werkzeug `/urbanexpansion city treasury deposit|withdraw <amount>` zum Testen/Korrigieren.
 
-Noch **nicht** umgesetzt (folgt in späteren Phasen): Wirtschaft (Steuern, Einnahmen/Ausgaben),
-Bank, Infrastruktur, Bürgerwirtschaft, Rathaus-UI (Grundstücksinteraktion läuft bis dahin über
-Befehle statt UI). Weitere Land-Value-Faktoren (Parks, Straßen, Industrie, Verschmutzung, Lärm,
-Kriminalität) kommen erst mit den jeweiligen Systemen.
+Noch **nicht** umgesetzt (folgt in späteren Phasen): Steuern (erste echte Einnahmequelle), Bank,
+Infrastruktur, Bürgerkonten, Rathaus-UI (Interaktion läuft bis dahin über Befehle statt UI).
+Weitere Land-Value-Faktoren (Parks, Straßen, Industrie, Verschmutzung, Lärm, Kriminalität) kommen
+erst mit den jeweiligen Systemen.
 
 **Bekannte Einschränkung:** Kolonien, die vor der Installation von Urban Expansion gegründet
 wurden, bekommen (noch) keine `City` nachträglich zugeordnet (kein Backfill).
