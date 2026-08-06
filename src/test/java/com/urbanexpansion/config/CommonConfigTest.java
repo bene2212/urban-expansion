@@ -25,4 +25,10 @@ class CommonConfigTest {
         assertEquals(500L, CommonConfig.CITY.startingCapital.getDefault());
         assertEquals(1, CommonConfig.CITY.startAreaRadiusChunks.getDefault());
     }
+
+    @Test
+    void landDefaultsArePositive() {
+        assertEquals(250L, CommonConfig.LAND.chunkPrice.getDefault());
+        assertEquals(64, CommonConfig.LAND.maxChunksPerCity.getDefault());
+    }
 }

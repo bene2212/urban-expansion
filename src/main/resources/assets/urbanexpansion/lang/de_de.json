@@ -7,6 +7,19 @@
   "urbanexpansion.configuration.city": "Stadt",
   "urbanexpansion.configuration.startingCapital": "Startkapital",
   "urbanexpansion.configuration.startAreaRadiusChunks": "Startgebiet-Radius (Chunks)",
+  "urbanexpansion.configuration.land": "Grundstücke",
+  "urbanexpansion.configuration.chunkPrice": "Chunk-Preis",
+  "urbanexpansion.configuration.maxChunksPerCity": "Max. Chunks pro Stadt",
 
-  "urbanexpansion.city.founded": "Stadt %s gegründet! Startkapital: %s Münzen."
+  "urbanexpansion.city.founded": "Stadt %s gegründet! Startkapital: %s Münzen.",
+
+  "urbanexpansion.land.noColony": "Du besitzt keine Kolonie.",
+  "urbanexpansion.land.buy.success": "Chunk für %s Münzen gekauft.",
+  "urbanexpansion.land.buy.alreadyOwned": "Dieser Chunk gehört bereits jemandem.",
+  "urbanexpansion.land.buy.notAdjacent": "Dieser Chunk grenzt an kein Grundstück deiner Stadt.",
+  "urbanexpansion.land.buy.limitReached": "Deine Stadt hat ihr Chunklimit erreicht.",
+  "urbanexpansion.land.buy.insufficientFunds": "Die Stadtkasse kann sich diesen Chunk nicht leisten.",
+  "urbanexpansion.land.buy.cityNotFound": "Die Daten deiner Stadt konnten nicht gefunden werden.",
+  "urbanexpansion.land.info.owned": "Dieser Chunk gehört %s.",
+  "urbanexpansion.land.info.unclaimed": "Dieser Chunk ist unbeansprucht."
 }

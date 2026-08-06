@@ -7,6 +7,19 @@
   "urbanexpansion.configuration.city": "City",
   "urbanexpansion.configuration.startingCapital": "Starting Capital",
   "urbanexpansion.configuration.startAreaRadiusChunks": "Starting Area Radius (Chunks)",
+  "urbanexpansion.configuration.land": "Land",
+  "urbanexpansion.configuration.chunkPrice": "Chunk Price",
+  "urbanexpansion.configuration.maxChunksPerCity": "Max Chunks per City",
 
-  "urbanexpansion.city.founded": "City %s founded! Starting capital: %s coins."
+  "urbanexpansion.city.founded": "City %s founded! Starting capital: %s coins.",
+
+  "urbanexpansion.land.noColony": "You do not own a colony.",
+  "urbanexpansion.land.buy.success": "Chunk purchased for %s coins.",
+  "urbanexpansion.land.buy.alreadyOwned": "This chunk is already owned.",
+  "urbanexpansion.land.buy.notAdjacent": "This chunk does not border any of your city's land.",
+  "urbanexpansion.land.buy.limitReached": "Your city has reached its chunk limit.",
+  "urbanexpansion.land.buy.insufficientFunds": "Your city treasury cannot afford this chunk.",
+  "urbanexpansion.land.buy.cityNotFound": "Could not find your city's data.",
+  "urbanexpansion.land.info.owned": "This chunk belongs to %s.",
+  "urbanexpansion.land.info.unclaimed": "This chunk is unclaimed."
 }

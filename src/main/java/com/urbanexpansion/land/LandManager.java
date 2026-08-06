@@ -1,0 +1,159 @@
+package com.urbanexpansion.land;
+
+import com.urbanexpansion.city.City;
+import com.urbanexpansion.city.CityId;
+import com.urbanexpansion.city.CityManager;
+import com.urbanexpansion.config.CommonConfig;
+import com.urbanexpansion.save.SavedDataAccess;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.saveddata.SavedData;
+
+import java.util.LinkedHashSet;
+import java.util.Optional;
+import java.util.Set;
+
+/**
+ * Fassade für den Zugriff auf {@link LandPlot}-Daten (Grundstücke). Fachmodule sollen
+ * ausschliesslich über diese Klasse mit Grundstücken arbeiten, statt selbst mit
+ * {@link LandSavedData} zu hantieren.
+ */
+public final class LandManager {
+
+    private static final String DATA_ID = "urbanexpansion_land";
+    private static final SavedData.Factory<LandSavedData> FACTORY =
+            new SavedData.Factory<>(LandSavedData::create, LandSavedData::load);
+
+    private LandManager() {
+    }
+
+    /**
+     * Ergebnis eines Kaufversuchs. Fehlerfälle sind reguläre Werte statt Exceptions, damit
+     * aufrufende Befehle passende Rückmeldungen zeigen können, statt hart abzubrechen.
+     */
+    public enum PurchaseResult {
+        SUCCESS,
+        ALREADY_OWNED,
+        NOT_ADJACENT,
+        LIMIT_REACHED,
+        INSUFFICIENT_FUNDS,
+        CITY_NOT_FOUND
+    }
+
+    public static Optional<CityId> ownerOf(MinecraftServer server, ChunkKey chunk) {
+        LandPlot plot = data(server).plots().get(chunk);
+        return plot == null ? Optional.empty() : Optional.of(plot.owner());
+    }
+
+    public static Set<LandPlot> plotsOf(MinecraftServer server, CityId city) {
+        Set<LandPlot> result = new LinkedHashSet<>();
+        for (LandPlot plot : data(server).plots().values()) {
+            if (plot.owner().equals(city)) {
+                result.add(plot);
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Entfernt alle Grundstücke einer Stadt aus der Buchführung (nicht aus MineColonies selbst —
+     * die Kolonie samt ihrer Chunk-Claims wird von MineColonies bereits selbst aufgeräumt, wenn
+     * dieser Aufruf durch eine Kolonie-Löschung ausgelöst wird).
+     */
+    public static void releaseAll(MinecraftServer server, CityId city) {
+        boolean changed = data(server).plots().values().removeIf(plot -> plot.owner().equals(city));
+        if (changed) {
+            data(server).setDirty();
+        }
+    }
+
+    /**
+     * Ob {@code chunk} direkt (nord/süd/ost/west) an einen der {@code ownedChunks} angrenzt. Pure
+     * Funktion (keine Server-Abhängigkeit), damit sie ohne laufenden Server testbar ist.
+     */
+    public static boolean isAdjacent(ChunkKey chunk, Set<ChunkKey> ownedChunks) {
+        ChunkPos pos = chunk.pos();
+        return ownedChunks.contains(new ChunkKey(chunk.dimension(), new ChunkPos(pos.x + 1, pos.z)))
+                || ownedChunks.contains(new ChunkKey(chunk.dimension(), new ChunkPos(pos.x - 1, pos.z)))
+                || ownedChunks.contains(new ChunkKey(chunk.dimension(), new ChunkPos(pos.x, pos.z + 1)))
+                || ownedChunks.contains(new ChunkKey(chunk.dimension(), new ChunkPos(pos.x, pos.z - 1)));
+    }
+
+    /**
+     * Reine Entscheidungslogik für einen Kaufversuch, ohne jede Seiteneffekte oder Server-
+     * Abhängigkeit — daher unabhängig testbar. {@link #purchase(MinecraftServer, CityId, ChunkKey)}
+     * sammelt die Eingaben aus dem echten Zustand und führt bei {@link PurchaseResult#SUCCESS} die
+     * eigentliche Buchung durch.
+     */
+    public static PurchaseResult evaluatePurchase(ChunkKey chunk, Set<ChunkKey> ownedChunks, boolean alreadyOwnedByAnyone,
+                                                   int maxChunksPerCity, long treasuryBalance, long price) {
+        if (alreadyOwnedByAnyone) {
+            return PurchaseResult.ALREADY_OWNED;
+        }
+        if (!isAdjacent(chunk, ownedChunks)) {
+            return PurchaseResult.NOT_ADJACENT;
+        }
+        if (ownedChunks.size() >= maxChunksPerCity) {
+            return PurchaseResult.LIMIT_REACHED;
+        }
+        if (treasuryBalance < price) {
+            return PurchaseResult.INSUFFICIENT_FUNDS;
+        }
+        return PurchaseResult.SUCCESS;
+    }
+
+    /**
+     * Kauft einen Chunk für {@code city}: prüft Besitz, Angrenzung, Chunklimit und Guthaben,
+     * bucht den konfigurierten Preis von der Stadtkasse ab und trägt das Grundstück ein.
+     * Synchronisiert die MineColonies-Chunk-Claim-Capability nicht selbst — das übernimmt der
+     * Aufrufer über {@link MineColoniesClaimSync}, da nur dort MineColonies-Klassen referenziert
+     * werden sollen.
+     */
+    public static PurchaseResult purchase(MinecraftServer server, CityId cityId, ChunkKey chunk) {
+        Optional<City> city = CityManager.byId(server, cityId);
+        if (city.isEmpty()) {
+            return PurchaseResult.CITY_NOT_FOUND;
+        }
+
+        Set<ChunkKey> ownedChunks = new LinkedHashSet<>();
+        for (LandPlot plot : plotsOf(server, cityId)) {
+            ownedChunks.add(plot.chunk());
+        }
+
+        long price = CommonConfig.LAND.chunkPrice.get();
+        PurchaseResult result = evaluatePurchase(
+                chunk, ownedChunks, ownerOf(server, chunk).isPresent(),
+                CommonConfig.LAND.maxChunksPerCity.get(), city.get().treasuryBalance(), price
+        );
+        if (result != PurchaseResult.SUCCESS) {
+            return result;
+        }
+
+        city.get().setTreasuryBalance(city.get().treasuryBalance() - price);
+        CityManager.markDirty(server);
+        record(server, cityId, chunk);
+        return PurchaseResult.SUCCESS;
+    }
+
+    /**
+     * Trägt einen Chunk kostenlos als Grundstück von {@code city} ein, ohne Angrenzungs-/Limit-/
+     * Guthabenprüfung. Ausschliesslich für das kostenlose Startgebiet bei Stadtgründung gedacht
+     * (siehe {@code ColonyLifecycleListener}).
+     */
+    public static LandPlot grantFree(MinecraftServer server, CityId cityId, ChunkKey chunk) {
+        return record(server, cityId, chunk);
+    }
+
+    private static LandPlot record(MinecraftServer server, CityId cityId, ChunkKey chunk) {
+        LandPlot plot = new LandPlot(chunk, cityId, System.currentTimeMillis());
+        data(server).plots().put(chunk, plot);
+        data(server).setDirty();
+        return plot;
+    }
+
+    private static LandSavedData data(MinecraftServer server) {
+        ServerLevel level = SavedDataAccess.globalLevel(server);
+        return SavedDataAccess.get(level, FACTORY, DATA_ID);
+    }
+}

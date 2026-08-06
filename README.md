@@ -6,7 +6,7 @@ Designprinzipien und Phasenplan siehe [CLAUDE.md](CLAUDE.md).
 
 ## Status
 
-**Phase 1 – Stadtgründung** (siehe CLAUDE.md).
+**Phase 2 – Grundstückssystem** (siehe CLAUDE.md).
 
 Umgesetzt:
 
@@ -23,9 +23,17 @@ Umgesetzt:
   entsteht automatisch eine `City` mit Name, Stadtkasse/Startkapital (`config: city.startingCapital`)
   und einem konfigurierbaren Startgebiet (`config: city.startAreaRadiusChunks`, Default 3×3 Chunks).
   Persistiert über `CitySavedData`/`CityManager`. Der Gründer bekommt eine Chat-Bestätigung.
+- **Grundstückssystem**: Chunks gehören Städten (`LandPlot`/`LandSavedData`/`LandManager`), können
+  über `/urbanexpansion land buy` gekauft werden (muss an ein bestehendes Grundstück angrenzen,
+  Preis `config: land.chunkPrice` wird aus der Stadtkasse bezahlt, Limit `config:
+  land.maxChunksPerCity`), Besitz lässt sich mit `/urbanexpansion land info` abfragen. Der
+  automatische MineColonies-Radius wird direkt bei Gründung durch `MineColoniesClaimSync` auf
+  unser eigenes Startgebiet zurückgeführt — MineColonies-Gebäude sind dadurch nur noch auf
+  gekauften/Start-Grundstücken platzierbar.
 
-Noch **nicht** umgesetzt (folgt in späteren Phasen): Grundstückskauf, Land Value, Wirtschaft
-(Steuern, Einnahmen/Ausgaben), Bank, Infrastruktur, Bürgerwirtschaft, Rathaus-UI.
+Noch **nicht** umgesetzt (folgt in späteren Phasen): Land Value, Wirtschaft (Steuern,
+Einnahmen/Ausgaben), Bank, Infrastruktur, Bürgerwirtschaft, Rathaus-UI (Grundstücksinteraktion
+läuft bis dahin über Befehle statt UI).
 
 **Bekannte Einschränkung:** Kolonien, die vor der Installation von Urban Expansion gegründet
 wurden, bekommen (noch) keine `City` nachträglich zugeordnet (kein Backfill).

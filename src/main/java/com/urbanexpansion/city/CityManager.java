@@ -53,6 +53,14 @@ public final class CityManager {
         }
     }
 
+    /**
+     * Muss aufgerufen werden, nachdem ein über {@link #byId(MinecraftServer, CityId)} geholter
+     * {@link City} mutiert wurde (z. B. Stadtkasse verändert), damit die Änderung gespeichert wird.
+     */
+    public static void markDirty(MinecraftServer server) {
+        data(server).setDirty();
+    }
+
     private static CitySavedData data(MinecraftServer server) {
         ServerLevel level = SavedDataAccess.globalLevel(server);
         return SavedDataAccess.get(level, FACTORY, DATA_ID);

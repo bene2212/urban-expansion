@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import com.urbanexpansion.city.ColonyLifecycleListener;
 import com.urbanexpansion.config.CommonConfig;
 import com.urbanexpansion.events.ModReadyEvent;
+import com.urbanexpansion.land.LandCommand;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
@@ -30,6 +31,7 @@ public class UrbanExpansionMod {
         modContainer.registerConfig(ModConfig.Type.COMMON, CommonConfig.SPEC);
 
         modEventBus.addListener(this::commonSetup);
+        NeoForge.EVENT_BUS.addListener(LandCommand::register);
     }
 
     private void commonSetup(FMLCommonSetupEvent event) {
