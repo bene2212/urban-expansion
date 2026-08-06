@@ -6,7 +6,7 @@ Designprinzipien und Phasenplan siehe [CLAUDE.md](CLAUDE.md).
 
 ## Status
 
-**Phase 0 – Projektstruktur** (siehe CLAUDE.md).
+**Phase 1 – Stadtgründung** (siehe CLAUDE.md).
 
 Umgesetzt:
 
@@ -17,9 +17,18 @@ Umgesetzt:
 - Speichersystem (`com.urbanexpansion.save`)
 - Eigenes Event-System für lose gekoppelte Module (`com.urbanexpansion.events`)
 - Unit-Tests (JUnit 5, über ModDevGradle `unitTest`)
+- MineColonies als offizielle Abhängigkeit eingebunden (`com.ldtteam:minecolonies`, Maven
+  `ldtteam.jfrog.io`; siehe `neoforge.mods.toml` für die Runtime-Modabhängigkeit)
+- **Stadtgründung**: Beim Platzieren eines MineColonies-Rathauses (`ColonyCreatedModEvent`)
+  entsteht automatisch eine `City` mit Name, Stadtkasse/Startkapital (`config: city.startingCapital`)
+  und einem konfigurierbaren Startgebiet (`config: city.startAreaRadiusChunks`, Default 3×3 Chunks).
+  Persistiert über `CitySavedData`/`CityManager`. Der Gründer bekommt eine Chat-Bestätigung.
 
-Noch **nicht** umgesetzt (folgt in späteren Phasen): jegliche Spiellogik (Stadtgründung,
-Grundstücke, Wirtschaft, Steuern, Bank, Infrastruktur, Bürgerwirtschaft, Rathaus-UI).
+Noch **nicht** umgesetzt (folgt in späteren Phasen): Grundstückskauf, Land Value, Wirtschaft
+(Steuern, Einnahmen/Ausgaben), Bank, Infrastruktur, Bürgerwirtschaft, Rathaus-UI.
+
+**Bekannte Einschränkung:** Kolonien, die vor der Installation von Urban Expansion gegründet
+wurden, bekommen (noch) keine `City` nachträglich zugeordnet (kein Backfill).
 
 ## Build
 

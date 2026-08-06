@@ -28,17 +28,22 @@ sourceSets.main.resources {
 }
 
 repositories {
-    // Add here additional repositories if required by some of the dependencies below.
+    // Offizielles Maven-Repository von ldtteam (MineColonies, Structurize, BlockUI, ...).
+    maven {
+        url "https://ldtteam.jfrog.io/ldtteam/modding"
+        content {
+            includeGroup "com.ldtteam"
+        }
+    }
 
-    // CurseMaven wird benötigt, um MineColonies als Abhängigkeit einzubinden.
-    // Sobald Urban Expansion tatsächlich gegen die MineColonies-API kompiliert (ab Phase 1),
-    // hier aktivieren und in den Dependencies unten die passende curse.maven-Koordinate eintragen.
-    // maven {
-    //     url "https://cursemaven.com"
-    //     content {
-    //         includeGroup "curse.maven"
-    //     }
-    // }
+    // MineColonies deklariert JEI als vollständige Runtime-Abhängigkeit (für seine JEI-Integration),
+    // daher muss sie hier auflösbar sein, obwohl Urban Expansion selbst nicht gegen JEI kompiliert.
+    maven {
+        url "https://maven.blamejared.com"
+        content {
+            includeGroup "mezz.jei"
+        }
+    }
 }
 
 base {
@@ -130,6 +135,11 @@ neoForge {
 // "optional", meaning it will not be pulled by dependents of this mod.
 configurations {
     runtimeClasspath.extendsFrom localRuntime
+    // The unitTest environment (see neoForge.unitTest above) boots a real FML mod loader that
+    // validates our neoforge.mods.toml, including the "required" minecolonies dependency. Without
+    // this, testRuntimeClasspath would not see MineColonies and every test run would fail with
+    // "Mod urbanexpansion requires minecolonies ... Currently, minecolonies is not installed".
+    testRuntimeClasspath.extendsFrom localRuntime
 }
 
 dependencies {
@@ -155,9 +165,14 @@ dependencies {
     // http://www.gradle.org/docs/current/userguide/artifact_dependencies_tutorial.html
     // http://www.gradle.org/docs/current/userguide/dependency_management.html
 
-    // MineColonies-Abhängigkeit (Beispiel, sobald gegen die API kompiliert werden muss):
-    // compileOnly "curse.maven:minecolonies-245506:<fileId>"
-    // localRuntime "curse.maven:minecolonies-245506:<fileId>"
+    // MineColonies liefert Bürger, Berufe und Gebäude; Urban Expansion baut fachlich darauf auf.
+    // compileOnly: nur zum Kompilieren nötig, wird nicht in unseren Jar eingebettet.
+    // localRuntime: macht MineColonies (samt Structurize/BlockUI/DomumOrnamentum/MultiPiston) im
+    // Dev-Environment (runClient/runServer/test) verfügbar, ohne es als harte Gradle-Runtime-
+    // Abhängigkeit an Konsumenten unseres Mods weiterzureichen. Die eigentliche Laufzeit-
+    // Abhängigkeit wird über neoforge.mods.toml deklariert (siehe dort).
+    compileOnly "com.ldtteam:minecolonies:${minecolonies_version}"
+    localRuntime "com.ldtteam:minecolonies:${minecolonies_version}"
 
     testImplementation platform('org.junit:junit-bom:5.10.2')
     testImplementation 'org.junit.jupiter:junit-jupiter'
@@ -180,6 +195,7 @@ var generateModMetadata = tasks.register("generateModMetadata", ProcessResources
             mod_name               : mod_name,
             mod_license            : mod_license,
             mod_version            : mod_version,
+            minecolonies_version_range: minecolonies_version_range,
     ]
     inputs.properties replaceProperties
     expand replaceProperties

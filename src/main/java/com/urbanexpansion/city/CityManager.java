@@ -1,0 +1,60 @@
+package com.urbanexpansion.city;
+
+import com.urbanexpansion.config.CommonConfig;
+import com.urbanexpansion.save.SavedDataAccess;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.saveddata.SavedData;
+
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * Fassade für den Zugriff auf {@link City}-Daten. Fachmodule (und die MineColonies-Anbindung in
+ * {@link ColonyLifecycleListener}) sollen ausschliesslich über diese Klasse mit Städten arbeiten,
+ * statt selbst mit {@link CitySavedData} zu hantieren.
+ */
+public final class CityManager {
+
+    private static final String DATA_ID = "urbanexpansion_cities";
+    private static final SavedData.Factory<CitySavedData> FACTORY =
+            new SavedData.Factory<>(CitySavedData::create, CitySavedData::load);
+
+    private CityManager() {
+    }
+
+    /**
+     * Gründet eine neue Stadt für die gegebene Kolonie mit dem konfigurierten Startkapital und
+     * Startgebiet, persistiert sie sofort und gibt sie zurück.
+     */
+    public static City found(MinecraftServer server, CityId id, UUID owner, String name, BlockPos center) {
+        City city = new City(
+                id,
+                owner,
+                name,
+                center,
+                CommonConfig.CITY.startingCapital.get(),
+                CommonConfig.CITY.startAreaRadiusChunks.get(),
+                System.currentTimeMillis()
+        );
+        data(server).cities().put(id, city);
+        data(server).setDirty();
+        return city;
+    }
+
+    public static Optional<City> byId(MinecraftServer server, CityId id) {
+        return Optional.ofNullable(data(server).cities().get(id));
+    }
+
+    public static void remove(MinecraftServer server, CityId id) {
+        if (data(server).cities().remove(id) != null) {
+            data(server).setDirty();
+        }
+    }
+
+    private static CitySavedData data(MinecraftServer server) {
+        ServerLevel level = SavedDataAccess.globalLevel(server);
+        return SavedDataAccess.get(level, FACTORY, DATA_ID);
+    }
+}

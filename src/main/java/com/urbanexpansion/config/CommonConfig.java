@@ -15,10 +15,12 @@ public final class CommonConfig {
 
     public static final ModConfigSpec SPEC;
     public static final General GENERAL;
+    public static final CityConfig CITY;
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
         GENERAL = new General(builder);
+        CITY = new CityConfig(builder);
         SPEC = builder.build();
     }
 
@@ -37,6 +39,29 @@ public final class CommonConfig {
             debugLogging = builder
                     .comment("Aktiviert zusätzliches Debug-Logging für Urban Expansion.")
                     .define("debugLogging", false);
+
+            builder.pop();
+        }
+    }
+
+    /**
+     * Einstellungen zur Stadtgründung (Phase 1).
+     */
+    public static final class CityConfig {
+        public final ModConfigSpec.LongValue startingCapital;
+        public final ModConfigSpec.IntValue startAreaRadiusChunks;
+
+        CityConfig(ModConfigSpec.Builder builder) {
+            builder.comment("Einstellungen zur Stadtgründung").push("city");
+
+            startingCapital = builder
+                    .comment("Startkapital der Stadtkasse bei Stadtgründung.")
+                    .defineInRange("startingCapital", 500L, 0L, Long.MAX_VALUE);
+
+            startAreaRadiusChunks = builder
+                    .comment("Radius (in Chunks) des kostenlosen Startgebiets um das Rathaus. " +
+                            "1 ergibt ein 3x3-Chunk-Gebiet.")
+                    .defineInRange("startAreaRadiusChunks", 1, 0, 16);
 
             builder.pop();
         }

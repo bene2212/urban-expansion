@@ -1,6 +1,7 @@
 package com.urbanexpansion;
 
 import com.mojang.logging.LogUtils;
+import com.urbanexpansion.city.ColonyLifecycleListener;
 import com.urbanexpansion.config.CommonConfig;
 import com.urbanexpansion.events.ModReadyEvent;
 import net.neoforged.bus.api.IEventBus;
@@ -33,6 +34,7 @@ public class UrbanExpansionMod {
 
     private void commonSetup(FMLCommonSetupEvent event) {
         LOGGER.info("Urban Expansion startet ({})", MODID);
+        ColonyLifecycleListener.register();
         NeoForge.EVENT_BUS.post(new ModReadyEvent());
     }
 }

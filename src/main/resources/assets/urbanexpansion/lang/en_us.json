@@ -3,5 +3,10 @@
   "urbanexpansion.configuration.section.urbanexpansion.common.toml": "Urban Expansion Configuration",
   "urbanexpansion.configuration.section.urbanexpansion.common.toml.title": "Urban Expansion Configuration",
   "urbanexpansion.configuration.general": "General",
-  "urbanexpansion.configuration.debugLogging": "Debug Logging"
+  "urbanexpansion.configuration.debugLogging": "Debug Logging",
+  "urbanexpansion.configuration.city": "City",
+  "urbanexpansion.configuration.startingCapital": "Starting Capital",
+  "urbanexpansion.configuration.startAreaRadiusChunks": "Starting Area Radius (Chunks)",
+
+  "urbanexpansion.city.founded": "City %s founded! Starting capital: %s coins."
 }
