@@ -1,0 +1,38 @@
+package com.urbanexpansion;
+
+import com.mojang.logging.LogUtils;
+import com.urbanexpansion.config.CommonConfig;
+import com.urbanexpansion.events.ModReadyEvent;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import org.slf4j.Logger;
+
+/**
+ * Einstiegspunkt von Urban Expansion.
+ *
+ * <p>Diese Klasse initialisiert ausschliesslich modubergreifende Infrastruktur
+ * (Konfiguration, Registrierung am Event-Bus). Fachliche Logik gehoert in die
+ * jeweiligen Fachmodule ({@code city}, {@code economy}, {@code finance}, {@code land},
+ * {@code infrastructure}, {@code citizens}, {@code ui}, {@code network}).</p>
+ */
+@Mod(UrbanExpansionMod.MODID)
+public class UrbanExpansionMod {
+
+    public static final String MODID = "urbanexpansion";
+    public static final Logger LOGGER = LogUtils.getLogger();
+
+    public UrbanExpansionMod(IEventBus modEventBus, ModContainer modContainer) {
+        modContainer.registerConfig(ModConfig.Type.COMMON, CommonConfig.SPEC);
+
+        modEventBus.addListener(this::commonSetup);
+    }
+
+    private void commonSetup(FMLCommonSetupEvent event) {
+        LOGGER.info("Urban Expansion startet ({})", MODID);
+        NeoForge.EVENT_BUS.post(new ModReadyEvent());
+    }
+}
