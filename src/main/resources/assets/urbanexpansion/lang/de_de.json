@@ -19,6 +19,11 @@
   "urbanexpansion.configuration.maxDistanceChunks": "Max. Entfernung (Chunks)",
   "urbanexpansion.configuration.coinsPerLandValuePoint": "Münzen pro Land-Value-Punkt",
   "urbanexpansion.configuration.minPrice": "Mindestpreis",
+  "urbanexpansion.configuration.tax": "Steuern",
+  "urbanexpansion.configuration.landValueTaxRate": "Grundsteuersatz",
+  "urbanexpansion.configuration.incomeTaxPerCitizen": "Einkommenssteuer pro Bürger",
+  "urbanexpansion.configuration.businessTaxPerBuildingLevel": "Gewerbesteuer pro Gebäude-Level",
+  "urbanexpansion.configuration.collectionIntervalTicks": "Steuereinzug-Intervall (Ticks)",
 
   "urbanexpansion.city.founded": "Stadt %s gegründet! Startkapital: %s Münzen.",
 

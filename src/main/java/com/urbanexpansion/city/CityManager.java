@@ -7,6 +7,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
 
+import java.util.Collection;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -48,6 +49,14 @@ public final class CityManager {
 
     public static Optional<City> byId(MinecraftServer server, CityId id) {
         return Optional.ofNullable(data(server).cities().get(id));
+    }
+
+    /**
+     * Alle Städte auf dem Server, über alle Dimensionen hinweg. Genutzt z. B. von {@code
+     * TaxManager}, um periodisch jede Stadt zu besteuern.
+     */
+    public static Collection<City> allCities(MinecraftServer server) {
+        return data(server).cities().values();
     }
 
     public static void remove(MinecraftServer server, CityId id) {

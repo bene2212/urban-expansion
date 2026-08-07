@@ -18,6 +18,7 @@ public final class CommonConfig {
     public static final CityConfig CITY;
     public static final LandConfig LAND;
     public static final LandValueConfig LAND_VALUE;
+    public static final TaxConfig TAX;
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -25,6 +26,7 @@ public final class CommonConfig {
         CITY = new CityConfig(builder);
         LAND = new LandConfig(builder);
         LAND_VALUE = new LandValueConfig(builder);
+        TAX = new TaxConfig(builder);
         SPEC = builder.build();
     }
 
@@ -137,6 +139,40 @@ public final class CommonConfig {
             minPrice = builder
                     .comment("Mindestpreis eines Chunks, unabhängig vom Land Value.")
                     .defineInRange("minPrice", 50L, 0L, Long.MAX_VALUE);
+
+            builder.pop();
+        }
+    }
+
+    /**
+     * Einstellungen zu Steuern (Phase 5). Bürgerkonten/Unternehmen existieren noch nicht (Phasen
+     * 9/10), daher dienen Bürgeranzahl und Gebäude-Level als Bemessungsgrundlage für Einkommens-
+     * bzw. Gewerbesteuer, siehe {@code TaxManager}.
+     */
+    public static final class TaxConfig {
+        public final ModConfigSpec.DoubleValue landValueTaxRate;
+        public final ModConfigSpec.LongValue incomeTaxPerCitizen;
+        public final ModConfigSpec.LongValue businessTaxPerBuildingLevel;
+        public final ModConfigSpec.IntValue collectionIntervalTicks;
+
+        TaxConfig(ModConfigSpec.Builder builder) {
+            builder.comment("Einstellungen zu Steuern").push("tax");
+
+            landValueTaxRate = builder
+                    .comment("Grundsteuersatz: Anteil (0.0-1.0) der Land-Value-Summe aller Grundstücke einer Stadt, der pro Einzug als Grundsteuer eingenommen wird.")
+                    .defineInRange("landValueTaxRate", 0.05, 0.0, 1.0);
+
+            incomeTaxPerCitizen = builder
+                    .comment("Einkommenssteuer pro Bürger und Einzug (Münzen).")
+                    .defineInRange("incomeTaxPerCitizen", 2L, 0L, Long.MAX_VALUE);
+
+            businessTaxPerBuildingLevel = builder
+                    .comment("Gewerbesteuer pro Gebäude-Level (Summe aller Gebäude außer dem Rathaus) und Einzug (Münzen).")
+                    .defineInRange("businessTaxPerBuildingLevel", 3L, 0L, Long.MAX_VALUE);
+
+            collectionIntervalTicks = builder
+                    .comment("Wie oft (in Ticks) Steuern eingezogen werden. 24000 Ticks entsprechen einem Minecraft-Tag.")
+                    .defineInRange("collectionIntervalTicks", 24000, 200, Integer.MAX_VALUE);
 
             builder.pop();
         }

@@ -6,7 +6,7 @@ Designprinzipien und Phasenplan siehe [CLAUDE.md](CLAUDE.md).
 
 ## Status
 
-**Phase 4 – Wirtschaft** (siehe CLAUDE.md).
+**Phase 5 – Steuern** (siehe CLAUDE.md).
 
 Umgesetzt:
 
@@ -40,11 +40,18 @@ Umgesetzt:
   die Kasse direkt zu mutieren. `City` führt neben dem Saldo jetzt auch `totalIncome`/
   `totalExpenses`. Da es vor Steuern (Phase 5) noch keine echte Einnahmequelle gibt, gibt es ein
   OP-Werkzeug `/urbanexpansion city treasury deposit|withdraw <amount>` zum Testen/Korrigieren.
+- **Steuern**: `TaxManager` zieht periodisch (`config: tax.collectionIntervalTicks`, Default 1
+  Minecraft-Tag) für jede Stadt automatisch drei Steuern ein: Grundsteuer (Land-Value-Summe aller
+  Grundstücke × `tax.landValueTaxRate`), Einkommenssteuer (Bürgeranzahl × `tax.incomeTaxPerCitizen`)
+  und Gewerbesteuer (Summe der Gebäude-Level ohne Rathaus × `tax.businessTaxPerBuildingLevel`).
+  Bürgerkonten/Unternehmen gibt es noch nicht (Phasen 9/10), Bürgeranzahl und Gebäude-Level dienen
+  bis dahin als Bemessungsgrundlage. Bucht über `EconomyManager.deposit`, postet zusätzlich
+  `TaxesCollectedEvent` mit der Aufschlüsselung nach Steuerart.
 
-Noch **nicht** umgesetzt (folgt in späteren Phasen): Steuern (erste echte Einnahmequelle), Bank,
-Infrastruktur, Bürgerkonten, Rathaus-UI (Interaktion läuft bis dahin über Befehle statt UI).
-Weitere Land-Value-Faktoren (Parks, Straßen, Industrie, Verschmutzung, Lärm, Kriminalität) kommen
-erst mit den jeweiligen Systemen.
+Noch **nicht** umgesetzt (folgt in späteren Phasen): Bank, Infrastruktur, Bürgerkonten,
+Rathaus-UI (Interaktion läuft bis dahin über Befehle statt UI). Weitere Land-Value-Faktoren (Parks,
+Straßen, Industrie, Verschmutzung, Lärm, Kriminalität) und die Steuerwirkung auf Zufriedenheit/
+Einwanderung kommen erst mit den jeweiligen Systemen.
 
 **Bekannte Einschränkung:** Kolonien, die vor der Installation von Urban Expansion gegründet
 wurden, bekommen (noch) keine `City` nachträglich zugeordnet (kein Backfill).

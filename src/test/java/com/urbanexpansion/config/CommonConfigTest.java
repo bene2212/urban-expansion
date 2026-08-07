@@ -40,4 +40,12 @@ class CommonConfigTest {
         assertEquals(10L, CommonConfig.LAND_VALUE.coinsPerLandValuePoint.getDefault());
         assertEquals(50L, CommonConfig.LAND_VALUE.minPrice.getDefault());
     }
+
+    @Test
+    void taxDefaultsArePositive() {
+        assertEquals(0.05, CommonConfig.TAX.landValueTaxRate.getDefault());
+        assertEquals(2L, CommonConfig.TAX.incomeTaxPerCitizen.getDefault());
+        assertEquals(3L, CommonConfig.TAX.businessTaxPerBuildingLevel.getDefault());
+        assertEquals(24000, CommonConfig.TAX.collectionIntervalTicks.getDefault());
+    }
 }
