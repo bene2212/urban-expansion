@@ -1,6 +1,10 @@
 package com.urbanexpansion.config;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.common.ModConfigSpec;
+
+import java.util.List;
 
 /**
  * Zentrale Konfiguration von Urban Expansion.
@@ -20,6 +24,7 @@ public final class CommonConfig {
     public static final LandValueConfig LAND_VALUE;
     public static final TaxConfig TAX;
     public static final FinanceConfig FINANCE;
+    public static final InfrastructureConfig INFRASTRUCTURE;
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -29,6 +34,7 @@ public final class CommonConfig {
         LAND_VALUE = new LandValueConfig(builder);
         TAX = new TaxConfig(builder);
         FINANCE = new FinanceConfig(builder);
+        INFRASTRUCTURE = new InfrastructureConfig(builder);
         SPEC = builder.build();
     }
 
@@ -204,6 +210,28 @@ public final class CommonConfig {
                     .defineInRange("interestIntervalTicks", 24000, 200, Integer.MAX_VALUE);
 
             builder.pop();
+        }
+    }
+
+    /**
+     * Einstellungen zur Infrastruktur (Phase 7): Straßen als Versorgungsnetz für Wasser/Strom.
+     * Siehe {@code SupplyCalculator}/{@code InfrastructureManager}.
+     */
+    public static final class InfrastructureConfig {
+        public final ModConfigSpec.ConfigValue<List<? extends String>> roadBlocks;
+
+        InfrastructureConfig(ModConfigSpec.Builder builder) {
+            builder.comment("Einstellungen zur Infrastruktur").push("infrastructure");
+
+            roadBlocks = builder
+                    .comment("Blöcke, die als Straße zählen (Ressourcen-IDs).")
+                    .defineList("roadBlocks", List.of("minecraft:dirt_path"), () -> "minecraft:dirt_path", InfrastructureConfig::isValidBlock);
+
+            builder.pop();
+        }
+
+        private static boolean isValidBlock(Object obj) {
+            return obj instanceof String blockId && BuiltInRegistries.BLOCK.containsKey(ResourceLocation.parse(blockId));
         }
     }
 }

@@ -6,7 +6,7 @@ Designprinzipien und Phasenplan siehe [CLAUDE.md](CLAUDE.md).
 
 ## Status
 
-**Phase 6 – Bank** (siehe CLAUDE.md).
+**Phase 7 – Infrastruktur** (siehe CLAUDE.md).
 
 Umgesetzt:
 
@@ -54,11 +54,18 @@ Umgesetzt:
   (`finance.interestIntervalTicks`) als Zinseszins auf, bis zurückgezahlt wird — keine
   automatischen Raten, die Stadt entscheidet selbst, wann sie tilgt. Aus- und Rückzahlung laufen
   über `EconomyManager.deposit`/`withdraw` (Phase 4), nicht über einen eigenen Kassenzugriff.
+- **Infrastruktur**: Neues `infrastructure`-Modul, ohne sichtbare Kabel/Rohre. `/urbanexpansion
+  city infrastructure info` zeigt für den aktuellen Chunk Straße/Wasser/Strom. Straße = echte, vom
+  Spieler gebaute Wege im Terrain (`config: infrastructure.roadBlocks`, Default
+  `minecraft:dirt_path`). Wasser = echtes Wasser im Chunk (gleiche Erkennung wie Land Value).
+  Strom = Chunk ist über ein zusammenhängendes Netz straßenhaltiger, eigener Grundstücke mit dem
+  Rathaus verbunden ("Straßen sind das Versorgungsnetz"). Die Auswirkung auf die Gebäude-Effizienz
+  ist bewusst noch nicht implementiert — das ist explizit Phase 8.
 
-Noch **nicht** umgesetzt (folgt in späteren Phasen): Infrastruktur, Bürgerkonten, Unternehmen,
-Rathaus-UI (Interaktion läuft bis dahin über Befehle statt UI). Weitere Land-Value-Faktoren (Parks,
-Straßen, Industrie, Verschmutzung, Lärm, Kriminalität) und die Steuerwirkung auf Zufriedenheit/
-Einwanderung kommen erst mit den jeweiligen Systemen.
+Noch **nicht** umgesetzt (folgt in späteren Phasen): Effizienz (0–100 % pro Gebäude), Bürgerkonten,
+Unternehmen, Rathaus-UI (Interaktion läuft bis dahin über Befehle statt UI). Weitere
+Land-Value-Faktoren (Parks, Straßen, Industrie, Verschmutzung, Lärm, Kriminalität) und die
+Steuerwirkung auf Zufriedenheit/Einwanderung kommen erst mit den jeweiligen Systemen.
 
 **Bekannte Einschränkung:** Kolonien, die vor der Installation von Urban Expansion gegründet
 wurden, bekommen (noch) keine `City` nachträglich zugeordnet (kein Backfill).

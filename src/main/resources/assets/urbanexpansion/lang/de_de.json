@@ -28,6 +28,11 @@
   "urbanexpansion.configuration.interestRate": "Kreditzinsen",
   "urbanexpansion.configuration.maxLoanAmount": "Max. Kredithöhe",
   "urbanexpansion.configuration.interestIntervalTicks": "Zins-Intervall (Ticks)",
+  "urbanexpansion.configuration.infrastructure": "Infrastruktur",
+  "urbanexpansion.configuration.roadBlocks": "Straßen-Blöcke",
+
+  "urbanexpansion.generic.yes": "ja",
+  "urbanexpansion.generic.no": "nein",
 
   "urbanexpansion.city.founded": "Stadt %s gegründet! Startkapital: %s Münzen.",
 
@@ -54,5 +59,8 @@
   "urbanexpansion.finance.loan.noActiveLoan": "Deine Stadt hat keinen laufenden Kredit.",
   "urbanexpansion.finance.loan.insufficientFunds": "Die Stadtkasse hat für diese Rückzahlung nicht genug Münzen.",
   "urbanexpansion.finance.loan.info.active": "Offene Restschuld: %s Münzen.",
-  "urbanexpansion.finance.loan.info.none": "Deine Stadt hat keinen laufenden Kredit."
+  "urbanexpansion.finance.loan.info.none": "Deine Stadt hat keinen laufenden Kredit.",
+
+  "urbanexpansion.infrastructure.info.status": "Straße: %s, Wasser: %s, Strom: %s",
+  "urbanexpansion.infrastructure.info.unclaimed": "Dieser Chunk gehört keiner Stadt."
 }

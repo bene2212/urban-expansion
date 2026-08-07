@@ -2,6 +2,8 @@ package com.urbanexpansion.config;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -54,5 +56,10 @@ class CommonConfigTest {
         assertEquals(0.02, CommonConfig.FINANCE.interestRate.getDefault());
         assertEquals(5000L, CommonConfig.FINANCE.maxLoanAmount.getDefault());
         assertEquals(24000, CommonConfig.FINANCE.interestIntervalTicks.getDefault());
+    }
+
+    @Test
+    void infrastructureDefaultsIncludeDirtPath() {
+        assertEquals(List.of("minecraft:dirt_path"), CommonConfig.INFRASTRUCTURE.roadBlocks.getDefault());
     }
 }

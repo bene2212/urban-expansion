@@ -28,6 +28,11 @@
   "urbanexpansion.configuration.interestRate": "Loan Interest Rate",
   "urbanexpansion.configuration.maxLoanAmount": "Max Loan Amount",
   "urbanexpansion.configuration.interestIntervalTicks": "Interest Interval (Ticks)",
+  "urbanexpansion.configuration.infrastructure": "Infrastructure",
+  "urbanexpansion.configuration.roadBlocks": "Road Blocks",
+
+  "urbanexpansion.generic.yes": "yes",
+  "urbanexpansion.generic.no": "no",
 
   "urbanexpansion.city.founded": "City %s founded! Starting capital: %s coins.",
 
@@ -54,5 +59,8 @@
   "urbanexpansion.finance.loan.noActiveLoan": "Your city does not have an active loan.",
   "urbanexpansion.finance.loan.insufficientFunds": "The city treasury does not have enough coins for that repayment.",
   "urbanexpansion.finance.loan.info.active": "Outstanding loan balance: %s coins.",
-  "urbanexpansion.finance.loan.info.none": "Your city has no active loan."
+  "urbanexpansion.finance.loan.info.none": "Your city has no active loan.",
+
+  "urbanexpansion.infrastructure.info.status": "Road: %s, Water: %s, Power: %s",
+  "urbanexpansion.infrastructure.info.unclaimed": "This chunk does not belong to any city."
 }
