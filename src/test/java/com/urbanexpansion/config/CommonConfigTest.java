@@ -48,4 +48,11 @@ class CommonConfigTest {
         assertEquals(3L, CommonConfig.TAX.businessTaxPerBuildingLevel.getDefault());
         assertEquals(24000, CommonConfig.TAX.collectionIntervalTicks.getDefault());
     }
+
+    @Test
+    void financeDefaultsArePositive() {
+        assertEquals(0.02, CommonConfig.FINANCE.interestRate.getDefault());
+        assertEquals(5000L, CommonConfig.FINANCE.maxLoanAmount.getDefault());
+        assertEquals(24000, CommonConfig.FINANCE.interestIntervalTicks.getDefault());
+    }
 }

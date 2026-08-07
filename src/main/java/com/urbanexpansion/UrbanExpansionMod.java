@@ -6,6 +6,8 @@ import com.urbanexpansion.config.CommonConfig;
 import com.urbanexpansion.economy.EconomyCommand;
 import com.urbanexpansion.economy.TaxManager;
 import com.urbanexpansion.events.ModReadyEvent;
+import com.urbanexpansion.finance.LoanCommand;
+import com.urbanexpansion.finance.LoanManager;
 import com.urbanexpansion.land.LandCommand;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -36,6 +38,8 @@ public class UrbanExpansionMod {
         NeoForge.EVENT_BUS.addListener(LandCommand::register);
         NeoForge.EVENT_BUS.addListener(EconomyCommand::register);
         NeoForge.EVENT_BUS.addListener(TaxManager::onServerTick);
+        NeoForge.EVENT_BUS.addListener(LoanCommand::register);
+        NeoForge.EVENT_BUS.addListener(LoanManager::onServerTick);
     }
 
     private void commonSetup(FMLCommonSetupEvent event) {

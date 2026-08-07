@@ -24,6 +24,10 @@
   "urbanexpansion.configuration.incomeTaxPerCitizen": "Income Tax per Citizen",
   "urbanexpansion.configuration.businessTaxPerBuildingLevel": "Business Tax per Building Level",
   "urbanexpansion.configuration.collectionIntervalTicks": "Tax Collection Interval (Ticks)",
+  "urbanexpansion.configuration.finance": "Finance",
+  "urbanexpansion.configuration.interestRate": "Loan Interest Rate",
+  "urbanexpansion.configuration.maxLoanAmount": "Max Loan Amount",
+  "urbanexpansion.configuration.interestIntervalTicks": "Interest Interval (Ticks)",
 
   "urbanexpansion.city.founded": "City %s founded! Starting capital: %s coins.",
 
@@ -41,5 +45,14 @@
   "urbanexpansion.economy.treasury.deposited": "Deposited %s coins into the city treasury.",
   "urbanexpansion.economy.treasury.withdrawn": "Withdrew %s coins from the city treasury.",
   "urbanexpansion.economy.treasury.insufficientFunds": "The city treasury does not have enough coins.",
-  "urbanexpansion.economy.treasury.cityNotFound": "Could not find your city's data."
+  "urbanexpansion.economy.treasury.cityNotFound": "Could not find your city's data.",
+
+  "urbanexpansion.finance.loan.taken": "Loan of %s coins taken out.",
+  "urbanexpansion.finance.loan.repaid": "Repaid %s coins on your loan.",
+  "urbanexpansion.finance.loan.alreadyHasLoan": "Your city already has an active loan.",
+  "urbanexpansion.finance.loan.exceedsMaxAmount": "That amount exceeds the maximum loan amount.",
+  "urbanexpansion.finance.loan.noActiveLoan": "Your city does not have an active loan.",
+  "urbanexpansion.finance.loan.insufficientFunds": "The city treasury does not have enough coins for that repayment.",
+  "urbanexpansion.finance.loan.info.active": "Outstanding loan balance: %s coins.",
+  "urbanexpansion.finance.loan.info.none": "Your city has no active loan."
 }

@@ -19,6 +19,7 @@ public final class CommonConfig {
     public static final LandConfig LAND;
     public static final LandValueConfig LAND_VALUE;
     public static final TaxConfig TAX;
+    public static final FinanceConfig FINANCE;
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -27,6 +28,7 @@ public final class CommonConfig {
         LAND = new LandConfig(builder);
         LAND_VALUE = new LandValueConfig(builder);
         TAX = new TaxConfig(builder);
+        FINANCE = new FinanceConfig(builder);
         SPEC = builder.build();
     }
 
@@ -173,6 +175,33 @@ public final class CommonConfig {
             collectionIntervalTicks = builder
                     .comment("Wie oft (in Ticks) Steuern eingezogen werden. 24000 Ticks entsprechen einem Minecraft-Tag.")
                     .defineInRange("collectionIntervalTicks", 24000, 200, Integer.MAX_VALUE);
+
+            builder.pop();
+        }
+    }
+
+    /**
+     * Einstellungen zur Bank (Phase 6): Kredite, Zinsen. Siehe {@code LoanManager}.
+     */
+    public static final class FinanceConfig {
+        public final ModConfigSpec.DoubleValue interestRate;
+        public final ModConfigSpec.LongValue maxLoanAmount;
+        public final ModConfigSpec.IntValue interestIntervalTicks;
+
+        FinanceConfig(ModConfigSpec.Builder builder) {
+            builder.comment("Einstellungen zur Bank").push("finance");
+
+            interestRate = builder
+                    .comment("Kreditzinsen: Anteil (0.0-1.0), um den die Restschuld eines Kredits pro Zins-Intervall wächst (Zinseszins).")
+                    .defineInRange("interestRate", 0.02, 0.0, 1.0);
+
+            maxLoanAmount = builder
+                    .comment("Maximale Kredithöhe pro Kredit.")
+                    .defineInRange("maxLoanAmount", 5000L, 0L, Long.MAX_VALUE);
+
+            interestIntervalTicks = builder
+                    .comment("Wie oft (in Ticks) Zinsen auf laufende Kredite aufgeschlagen werden. 24000 Ticks entsprechen einem Minecraft-Tag.")
+                    .defineInRange("interestIntervalTicks", 24000, 200, Integer.MAX_VALUE);
 
             builder.pop();
         }
