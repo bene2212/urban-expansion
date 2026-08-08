@@ -38,6 +38,9 @@
   "urbanexpansion.configuration.citizens": "Bürger",
   "urbanexpansion.configuration.wagePerEmployedCitizen": "Lohn pro beschäftigtem Bürger",
   "urbanexpansion.configuration.wageIntervalTicks": "Lohn-Intervall (Ticks)",
+  "urbanexpansion.configuration.revenuePerBuildingLevel": "Unternehmenseinnahmen pro Gebäude-Level",
+  "urbanexpansion.configuration.employeeWageShare": "Mitarbeiter-Lohnanteil",
+  "urbanexpansion.configuration.businessRevenueIntervalTicks": "Unternehmens-Einnahmen-Intervall (Ticks)",
 
   "urbanexpansion.generic.yes": "ja",
   "urbanexpansion.generic.no": "nein",
@@ -72,5 +75,7 @@
   "urbanexpansion.infrastructure.info.status": "Straße: %s, Wasser: %s, Strom: %s, Effizienz: %s%%",
   "urbanexpansion.infrastructure.info.unclaimed": "Dieser Chunk gehört keiner Stadt.",
 
-  "urbanexpansion.citizens.info": "Bürger: %s (%s beschäftigt), Gesamtvermögen: %s Münzen."
+  "urbanexpansion.citizens.info": "Bürger: %s (%s beschäftigt), Gesamtvermögen: %s Münzen.",
+
+  "urbanexpansion.citizens.businesses.info": "Unternehmen: %s, Gesamteinnahmen: %s Münzen, Gesamtgewinn: %s Münzen."
 }

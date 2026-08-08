@@ -271,12 +271,17 @@ public final class CommonConfig {
     }
 
     /**
-     * Einstellungen zur Bürgerwirtschaft (Phase 9). Beschäftigte Bürger bekommen periodisch Lohn
-     * aus der Stadtkasse, siehe {@code WageManager}.
+     * Einstellungen zur Bürgerwirtschaft (Phase 9) und zu Unternehmen (Phase 10, siehe
+     * {@code BusinessCycleManager}). Beschäftigte Bürger bekommen periodisch Lohn aus der
+     * Stadtkasse ({@code WageManager}); zusätzlich generieren besetzte Arbeitsgebäude eigene
+     * Einnahmen, wovon ein Teil als Bonuslohn an die Mitarbeiter geht.
      */
     public static final class CitizensConfig {
         public final ModConfigSpec.LongValue wagePerEmployedCitizen;
         public final ModConfigSpec.IntValue wageIntervalTicks;
+        public final ModConfigSpec.LongValue revenuePerBuildingLevel;
+        public final ModConfigSpec.DoubleValue employeeWageShare;
+        public final ModConfigSpec.IntValue businessRevenueIntervalTicks;
 
         CitizensConfig(ModConfigSpec.Builder builder) {
             builder.comment("Einstellungen zur Bürgerwirtschaft").push("citizens");
@@ -288,6 +293,18 @@ public final class CommonConfig {
             wageIntervalTicks = builder
                     .comment("Wie oft (in Ticks) Löhne ausgezahlt werden. 24000 Ticks entsprechen einem Minecraft-Tag.")
                     .defineInRange("wageIntervalTicks", 24000, 200, Integer.MAX_VALUE);
+
+            revenuePerBuildingLevel = builder
+                    .comment("Brutto-Einnahmen eines Unternehmens pro Gebäude-Level und Zyklus (Münzen), vor Effizienz-Skalierung.")
+                    .defineInRange("revenuePerBuildingLevel", 10L, 0L, Long.MAX_VALUE);
+
+            employeeWageShare = builder
+                    .comment("Anteil (0.0-1.0) der Unternehmenseinnahmen, der als Bonuslohn an Mitarbeiter geht; der Rest bleibt Unternehmensgewinn.")
+                    .defineInRange("employeeWageShare", 0.5, 0.0, 1.0);
+
+            businessRevenueIntervalTicks = builder
+                    .comment("Wie oft (in Ticks) Unternehmen Einnahmen generieren. 24000 Ticks entsprechen einem Minecraft-Tag.")
+                    .defineInRange("businessRevenueIntervalTicks", 24000, 200, Integer.MAX_VALUE);
 
             builder.pop();
         }

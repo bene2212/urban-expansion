@@ -76,4 +76,11 @@ class CommonConfigTest {
         assertEquals(5L, CommonConfig.CITIZENS.wagePerEmployedCitizen.getDefault());
         assertEquals(24000, CommonConfig.CITIZENS.wageIntervalTicks.getDefault());
     }
+
+    @Test
+    void businessDefaultsArePositive() {
+        assertEquals(10L, CommonConfig.CITIZENS.revenuePerBuildingLevel.getDefault());
+        assertEquals(0.5, CommonConfig.CITIZENS.employeeWageShare.getDefault());
+        assertEquals(24000, CommonConfig.CITIZENS.businessRevenueIntervalTicks.getDefault());
+    }
 }

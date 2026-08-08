@@ -6,7 +6,7 @@ Designprinzipien und Phasenplan siehe [CLAUDE.md](CLAUDE.md).
 
 ## Status
 
-**Phase 9 – Bürgerwirtschaft** (siehe CLAUDE.md).
+**Phase 10 – Unternehmen** (siehe CLAUDE.md).
 
 Umgesetzt:
 
@@ -77,12 +77,21 @@ Umgesetzt:
   Bürgereinkommen aus dem Nichts entstehen zu lassen. Ausgaben der Bürger haben noch keine Quelle
   (Konsum kommt laut CLAUDE.md "später"). `/urbanexpansion city citizens info` zeigt Bürgeranzahl,
   Beschäftigtenzahl und Gesamtvermögen.
+- **Unternehmen**: Ein besetztes MineColonies-Arbeitsgebäude (mindestens ein zugewiesener
+  Mitarbeiter) ist ein `Business` mit eigenen Einnahmen und Gewinn. `BusinessCycleManager` lässt es
+  periodisch (`config: citizens.businessRevenueIntervalTicks`) Einnahmen proportional zum
+  Gebäude-Level generieren (`citizens.revenuePerBuildingLevel`), skaliert mit der Phase-8-Effizienz
+  des Standorts — verwirklicht CLAUDE.mds Vision "Straßen → höhere Effizienz → mehr Produktion". Ein
+  konfigurierbarer Anteil (`citizens.employeeWageShare`) geht als Bonuslohn **aus den eigenen
+  Einnahmen des Unternehmens** an die Mitarbeiter (zusätzlich zum städtisch finanzierten Grundlohn
+  aus Phase 9), der Rest bleibt als Gewinn im Unternehmen. `/urbanexpansion city businesses info`
+  zeigt Anzahl, Gesamteinnahmen und Gesamtgewinn.
 
-Noch **nicht** umgesetzt (folgt in späteren Phasen): Unternehmen, Sparen/Konsum der Bürger,
-Rathaus-UI (Interaktion läuft bis dahin über Befehle statt UI), ein eigenständiges
-Zufriedenheitssystem. Weitere Land-Value-Faktoren (Parks, Straßen, Industrie, Verschmutzung, Lärm,
-Kriminalität) und die Steuerwirkung auf Zufriedenheit/Einwanderung kommen erst mit den jeweiligen
-Systemen.
+Noch **nicht** umgesetzt (folgt in späteren Phasen): Insolvenz/Expansion von Unternehmen,
+Sparen/Konsum der Bürger, Rathaus-UI (Interaktion läuft bis dahin über Befehle statt UI), ein
+eigenständiges Zufriedenheitssystem. Weitere Land-Value-Faktoren (Parks, Straßen, Industrie,
+Verschmutzung, Lärm, Kriminalität) und die Steuerwirkung auf Zufriedenheit/Einwanderung kommen
+erst mit den jeweiligen Systemen.
 
 **Bekannte Einschränkung:** Kolonien, die vor der Installation von Urban Expansion gegründet
 wurden, bekommen (noch) keine `City` nachträglich zugeordnet (kein Backfill).
