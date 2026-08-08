@@ -6,7 +6,7 @@ Designprinzipien und Phasenplan siehe [CLAUDE.md](CLAUDE.md).
 
 ## Status
 
-**Phase 7 – Infrastruktur** (siehe CLAUDE.md).
+**Phase 8 – Effizienz** (siehe CLAUDE.md).
 
 Umgesetzt:
 
@@ -59,12 +59,19 @@ Umgesetzt:
   Spieler gebaute Wege im Terrain (`config: infrastructure.roadBlocks`, Default
   `minecraft:dirt_path`). Wasser = echtes Wasser im Chunk (gleiche Erkennung wie Land Value).
   Strom = Chunk ist über ein zusammenhängendes Netz straßenhaltiger, eigener Grundstücke mit dem
-  Rathaus verbunden ("Straßen sind das Versorgungsnetz"). Die Auswirkung auf die Gebäude-Effizienz
-  ist bewusst noch nicht implementiert — das ist explizit Phase 8.
+  Rathaus verbunden ("Straßen sind das Versorgungsnetz").
+- **Effizienz**: `EfficiencyCalculator` berechnet aus Straße/Wasser/Strom (Phase 7) und
+  Zufriedenheit eine Effizienz von 0–100 % pro Gebäude-Standort, additiv nach CLAUDE.mds Beispiel
+  (100 % → kein Strom → 75 % → keine Straße → 55 %, `config: efficiency.roadPenalty`/
+  `.waterPenalty`/`.powerPenalty`/`.maxHappinessPenalty`). Gebäude werden nie deaktiviert, nur die
+  Effizienz sinkt. Ein eigenes Zufriedenheitssystem existiert noch nicht — bis dahin dient die
+  durchschnittliche MineColonies-Bürger-Happiness als Bemessungsgrundlage (wie schon Bürgeranzahl/
+  Gebäude-Level für Steuern in Phase 5). `/urbanexpansion city infrastructure info` zeigt die
+  Effizienz jetzt mit an.
 
-Noch **nicht** umgesetzt (folgt in späteren Phasen): Effizienz (0–100 % pro Gebäude), Bürgerkonten,
-Unternehmen, Rathaus-UI (Interaktion läuft bis dahin über Befehle statt UI). Weitere
-Land-Value-Faktoren (Parks, Straßen, Industrie, Verschmutzung, Lärm, Kriminalität) und die
+Noch **nicht** umgesetzt (folgt in späteren Phasen): Bürgerkonten, Unternehmen, Rathaus-UI
+(Interaktion läuft bis dahin über Befehle statt UI), ein eigenständiges Zufriedenheitssystem.
+Weitere Land-Value-Faktoren (Parks, Straßen, Industrie, Verschmutzung, Lärm, Kriminalität) und die
 Steuerwirkung auf Zufriedenheit/Einwanderung kommen erst mit den jeweiligen Systemen.
 
 **Bekannte Einschränkung:** Kolonien, die vor der Installation von Urban Expansion gegründet

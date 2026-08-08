@@ -30,6 +30,11 @@
   "urbanexpansion.configuration.interestIntervalTicks": "Zins-Intervall (Ticks)",
   "urbanexpansion.configuration.infrastructure": "Infrastruktur",
   "urbanexpansion.configuration.roadBlocks": "Straßen-Blöcke",
+  "urbanexpansion.configuration.efficiency": "Effizienz",
+  "urbanexpansion.configuration.roadPenalty": "Straßen-Abzug",
+  "urbanexpansion.configuration.waterPenalty": "Wasser-Abzug",
+  "urbanexpansion.configuration.powerPenalty": "Strom-Abzug",
+  "urbanexpansion.configuration.maxHappinessPenalty": "Max. Zufriedenheits-Abzug",
 
   "urbanexpansion.generic.yes": "ja",
   "urbanexpansion.generic.no": "nein",
@@ -61,6 +66,6 @@
   "urbanexpansion.finance.loan.info.active": "Offene Restschuld: %s Münzen.",
   "urbanexpansion.finance.loan.info.none": "Deine Stadt hat keinen laufenden Kredit.",
 
-  "urbanexpansion.infrastructure.info.status": "Straße: %s, Wasser: %s, Strom: %s",
+  "urbanexpansion.infrastructure.info.status": "Straße: %s, Wasser: %s, Strom: %s, Effizienz: %s%%",
   "urbanexpansion.infrastructure.info.unclaimed": "Dieser Chunk gehört keiner Stadt."
 }

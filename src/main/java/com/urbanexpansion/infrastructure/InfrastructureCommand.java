@@ -18,9 +18,10 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import java.util.Optional;
 
 /**
- * {@code /urbanexpansion city infrastructure info} — zeigt Straße/Wasser/Strom für den Chunk, in
- * dem der Spieler steht. Bleibt bewusst dünn wie {@code LandCommand}: die eigentliche Logik steckt
- * in {@link InfrastructureManager}.
+ * {@code /urbanexpansion city infrastructure info} — zeigt Straße/Wasser/Strom sowie die daraus
+ * berechnete Effizienz für den Chunk, in dem der Spieler steht. Bleibt bewusst dünn wie
+ * {@code LandCommand}: die eigentliche Logik steckt in {@link InfrastructureManager}/
+ * {@link EfficiencyCalculator}.
  */
 public final class InfrastructureCommand {
 
@@ -53,9 +54,10 @@ public final class InfrastructureCommand {
         }
 
         InfrastructureManager.SupplyStatus status = InfrastructureManager.statusOf(source.getServer(), city.get(), chunk);
+        int efficiency = EfficiencyCalculator.efficiencyOf(source.getServer(), city.get(), chunk);
         source.sendSuccess(() -> Component.translatable(
                 "urbanexpansion.infrastructure.info.status",
-                yesNo(status.road()), yesNo(status.water()), yesNo(status.power())
+                yesNo(status.road()), yesNo(status.water()), yesNo(status.power()), efficiency
         ), false);
         return 1;
     }

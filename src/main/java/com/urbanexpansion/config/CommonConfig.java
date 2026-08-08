@@ -25,6 +25,7 @@ public final class CommonConfig {
     public static final TaxConfig TAX;
     public static final FinanceConfig FINANCE;
     public static final InfrastructureConfig INFRASTRUCTURE;
+    public static final EfficiencyConfig EFFICIENCY;
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -35,6 +36,7 @@ public final class CommonConfig {
         TAX = new TaxConfig(builder);
         FINANCE = new FinanceConfig(builder);
         INFRASTRUCTURE = new InfrastructureConfig(builder);
+        EFFICIENCY = new EfficiencyConfig(builder);
         SPEC = builder.build();
     }
 
@@ -232,6 +234,37 @@ public final class CommonConfig {
 
         private static boolean isValidBlock(Object obj) {
             return obj instanceof String blockId && BuiltInRegistries.BLOCK.containsKey(ResourceLocation.parse(blockId));
+        }
+    }
+
+    /**
+     * Einstellungen zur Gebäude-Effizienz (Phase 8). Fehlende Infrastruktur deaktiviert Gebäude
+     * nie, sondern reduziert nur die Effizienz (siehe CLAUDE.md), additiv über
+     * {@code EfficiencyCalculator}.
+     */
+    public static final class EfficiencyConfig {
+        public final ModConfigSpec.IntValue roadPenalty;
+        public final ModConfigSpec.IntValue waterPenalty;
+        public final ModConfigSpec.IntValue powerPenalty;
+        public final ModConfigSpec.IntValue maxHappinessPenalty;
+
+        EfficiencyConfig(ModConfigSpec.Builder builder) {
+            builder.comment("Einstellungen zur Gebäude-Effizienz").push("efficiency");
+
+            roadPenalty = builder
+                    .comment("Effizienz-Abzug (Prozentpunkte) ohne Straßenanbindung.")
+                    .defineInRange("roadPenalty", 20, 0, 100);
+            waterPenalty = builder
+                    .comment("Effizienz-Abzug (Prozentpunkte) ohne Wasser.")
+                    .defineInRange("waterPenalty", 15, 0, 100);
+            powerPenalty = builder
+                    .comment("Effizienz-Abzug (Prozentpunkte) ohne Strom.")
+                    .defineInRange("powerPenalty", 25, 0, 100);
+            maxHappinessPenalty = builder
+                    .comment("Maximaler Effizienz-Abzug (Prozentpunkte) bei minimaler Zufriedenheit.")
+                    .defineInRange("maxHappinessPenalty", 20, 0, 100);
+
+            builder.pop();
         }
     }
 }

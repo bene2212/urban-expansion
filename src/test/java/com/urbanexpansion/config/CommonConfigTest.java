@@ -62,4 +62,12 @@ class CommonConfigTest {
     void infrastructureDefaultsIncludeDirtPath() {
         assertEquals(List.of("minecraft:dirt_path"), CommonConfig.INFRASTRUCTURE.roadBlocks.getDefault());
     }
+
+    @Test
+    void efficiencyDefaultsMatchClaudeMdExample() {
+        assertEquals(20, CommonConfig.EFFICIENCY.roadPenalty.getDefault());
+        assertEquals(15, CommonConfig.EFFICIENCY.waterPenalty.getDefault());
+        assertEquals(25, CommonConfig.EFFICIENCY.powerPenalty.getDefault());
+        assertEquals(20, CommonConfig.EFFICIENCY.maxHappinessPenalty.getDefault());
+    }
 }
