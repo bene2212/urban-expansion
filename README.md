@@ -6,7 +6,7 @@ Designprinzipien und Phasenplan siehe [CLAUDE.md](CLAUDE.md).
 
 ## Status
 
-**Phase 10 – Unternehmen** (siehe CLAUDE.md).
+**Phase 11 – Stadtverwaltung** (siehe CLAUDE.md).
 
 Umgesetzt:
 
@@ -86,12 +86,21 @@ Umgesetzt:
   Einnahmen des Unternehmens** an die Mitarbeiter (zusätzlich zum städtisch finanzierten Grundlohn
   aus Phase 9), der Rest bleibt als Gewinn im Unternehmen. `/urbanexpansion city businesses info`
   zeigt Anzahl, Gesamteinnahmen und Gesamtgewinn.
+- **Stadtverwaltung**: Erstmals echte Client-Server-Vernetzung (neues `network`-Modul) und ein
+  Rathaus-Bildschirm (neues `ui`-Modul). `/urbanexpansion city dashboard` sammelt serverseitig
+  einen Snapshot der eigenen Stadt aus allen bisherigen Modulen (`city`, `land`, `finance`,
+  `citizens`) und sendet ihn als ein `DashboardPayload` an den Spieler; der Client öffnet daraufhin
+  den `CityDashboardScreen` mit den von CLAUDE.md geforderten Bereichen: Budget (Kasse,
+  Einnahmen/Ausgaben, offener Kredit), Statistiken (Bürger/Beschäftigte, Unternehmen/Gewinn), ein
+  einfaches Balkendiagramm Einnahmen vs. Ausgaben und eine Grundstückskarte (Raster relativ zum
+  Rathaus-Chunk). Rein anzeigend, ohne Interaktion — Aktionen laufen weiterhin über die
+  bestehenden Befehle.
 
-Noch **nicht** umgesetzt (folgt in späteren Phasen): Insolvenz/Expansion von Unternehmen,
-Sparen/Konsum der Bürger, Rathaus-UI (Interaktion läuft bis dahin über Befehle statt UI), ein
+Noch **nicht** umgesetzt: Insolvenz/Expansion von Unternehmen, Sparen/Konsum der Bürger, ein
 eigenständiges Zufriedenheitssystem. Weitere Land-Value-Faktoren (Parks, Straßen, Industrie,
 Verschmutzung, Lärm, Kriminalität) und die Steuerwirkung auf Zufriedenheit/Einwanderung kommen
-erst mit den jeweiligen Systemen.
+erst mit den jeweiligen Systemen. Das Rathaus-Dashboard ist bewusst ein einzelner Snapshot-Screen
+ohne Tabs/Live-Aktualisierung/Interaktion — eine spätere Verfeinerung ohne neue CLAUDE.md-Anforderung.
 
 **Bekannte Einschränkung:** Kolonien, die vor der Installation von Urban Expansion gegründet
 wurden, bekommen (noch) keine `City` nachträglich zugeordnet (kein Backfill).
@@ -128,7 +137,7 @@ wurden, bekommen (noch) keine `City` nachträglich zugeordnet (kein Backfill).
 | `config`          | Zentrale Konfiguration (`CommonConfig`)                        | 0       |
 | `save`            | Persistenz-Zugriffspunkt (`SavedDataAccess`)                   | 0       |
 | `events`          | Eigenes Event-System zur Entkopplung der Module                | 0       |
-| `network`         | Client-Server-Pakete                                           | –       |
+| `network`         | Client-Server-Pakete (`DashboardPayload`)                      | 11      |
 
 Jedes Modul erhält seine konkreten Klassen erst mit dem zugehörigen Meilenstein, siehe
 `package-info.java` je Modul.

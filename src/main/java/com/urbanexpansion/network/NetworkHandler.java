@@ -1,0 +1,37 @@
+package com.urbanexpansion.network;
+
+import com.urbanexpansion.ui.ClientDashboardHandler;
+import net.neoforged.fml.loading.FMLEnvironment;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.handling.IPayloadHandler;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+
+/**
+ * Registriert alle Client-Server-Pakete von Urban Expansion. {@link #register} läuft über den
+ * gemeinsamen Mod-Event-Bus auf beiden Seiten (Client UND dedizierter Server).
+ *
+ * <p>Der Handler für {@link DashboardPayload} wird nur auf dem Client per Methodenreferenz auf
+ * {@link ClientDashboardHandler} gesetzt: eine Methodenreferenz löst beim ersten Erreichen dieser
+ * Codezeile das Laden der Zielklasse aus (invokedynamic-Bootstrap) — auf einem dedizierten Server
+ * würde das den client-only {@link com.urbanexpansion.ui.CityDashboardScreen} (letztlich
+ * {@code net.minecraft.client.gui.screens.Screen}) laden und mit einem
+ * {@code BootstrapMethodError} abstürzen, obwohl der Handler dort nie aufgerufen würde (der Server
+ * empfängt sein eigenes clientbound Paket nie). Der {@link FMLEnvironment#dist}-Zweig sorgt dafür,
+ * dass diese Methodenreferenz auf dem Server nie ausgewertet wird; der Server registriert
+ * stattdessen einen No-Op-Handler, damit Typ und {@link net.minecraft.network.codec.StreamCodec}
+ * trotzdem für den Versand über {@link net.neoforged.neoforge.network.PacketDistributor} bekannt
+ * sind.</p>
+ */
+public final class NetworkHandler {
+
+    private NetworkHandler() {
+    }
+
+    public static void register(RegisterPayloadHandlersEvent event) {
+        PayloadRegistrar registrar = event.registrar("1");
+        IPayloadHandler<DashboardPayload> handler = FMLEnvironment.dist.isClient()
+                ? ClientDashboardHandler::handle
+                : (payload, context) -> { };
+        registrar.playToClient(DashboardPayload.TYPE, DashboardPayload.STREAM_CODEC, handler);
+    }
+}

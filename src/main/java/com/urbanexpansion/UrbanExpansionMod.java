@@ -15,6 +15,8 @@ import com.urbanexpansion.finance.LoanCommand;
 import com.urbanexpansion.finance.LoanManager;
 import com.urbanexpansion.infrastructure.InfrastructureCommand;
 import com.urbanexpansion.land.LandCommand;
+import com.urbanexpansion.network.NetworkHandler;
+import com.urbanexpansion.ui.DashboardCommand;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
@@ -41,6 +43,7 @@ public class UrbanExpansionMod {
         modContainer.registerConfig(ModConfig.Type.COMMON, CommonConfig.SPEC);
 
         modEventBus.addListener(this::commonSetup);
+        modEventBus.addListener(NetworkHandler::register);
         NeoForge.EVENT_BUS.addListener(LandCommand::register);
         NeoForge.EVENT_BUS.addListener(EconomyCommand::register);
         NeoForge.EVENT_BUS.addListener(TaxManager::onServerTick);
@@ -51,6 +54,7 @@ public class UrbanExpansionMod {
         NeoForge.EVENT_BUS.addListener(CitizenCommand::register);
         NeoForge.EVENT_BUS.addListener(BusinessCycleManager::onServerTick);
         NeoForge.EVENT_BUS.addListener(BusinessCommand::register);
+        NeoForge.EVENT_BUS.addListener(DashboardCommand::register);
     }
 
     private void commonSetup(FMLCommonSetupEvent event) {

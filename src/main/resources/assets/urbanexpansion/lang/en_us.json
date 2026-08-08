@@ -77,5 +77,17 @@
 
   "urbanexpansion.citizens.info": "Citizens: %s (%s employed), total wealth: %s coins.",
 
-  "urbanexpansion.citizens.businesses.info": "Businesses: %s, total revenue: %s coins, total profit: %s coins."
+  "urbanexpansion.citizens.businesses.info": "Businesses: %s, total revenue: %s coins, total profit: %s coins.",
+
+  "urbanexpansion.ui.dashboard.title": "Town Hall – %s",
+  "urbanexpansion.ui.dashboard.budget": "Budget",
+  "urbanexpansion.ui.dashboard.budget.treasury": "Treasury: %s coins",
+  "urbanexpansion.ui.dashboard.budget.income": "Total income: %s coins",
+  "urbanexpansion.ui.dashboard.budget.expenses": "Total expenses: %s coins",
+  "urbanexpansion.ui.dashboard.budget.loan": "Outstanding loan: %s coins",
+  "urbanexpansion.ui.dashboard.stats": "Statistics",
+  "urbanexpansion.ui.dashboard.stats.citizens": "Citizens: %s (%s employed)",
+  "urbanexpansion.ui.dashboard.stats.businesses": "Businesses: %s (profit: %s coins)",
+  "urbanexpansion.ui.dashboard.chart": "Chart: Income vs. Expenses",
+  "urbanexpansion.ui.dashboard.map": "Land Map"
 }
