@@ -70,4 +70,10 @@ class CommonConfigTest {
         assertEquals(25, CommonConfig.EFFICIENCY.powerPenalty.getDefault());
         assertEquals(20, CommonConfig.EFFICIENCY.maxHappinessPenalty.getDefault());
     }
+
+    @Test
+    void citizensDefaultsArePositive() {
+        assertEquals(5L, CommonConfig.CITIZENS.wagePerEmployedCitizen.getDefault());
+        assertEquals(24000, CommonConfig.CITIZENS.wageIntervalTicks.getDefault());
+    }
 }

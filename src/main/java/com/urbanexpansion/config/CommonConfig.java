@@ -26,6 +26,7 @@ public final class CommonConfig {
     public static final FinanceConfig FINANCE;
     public static final InfrastructureConfig INFRASTRUCTURE;
     public static final EfficiencyConfig EFFICIENCY;
+    public static final CitizensConfig CITIZENS;
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -37,6 +38,7 @@ public final class CommonConfig {
         FINANCE = new FinanceConfig(builder);
         INFRASTRUCTURE = new InfrastructureConfig(builder);
         EFFICIENCY = new EfficiencyConfig(builder);
+        CITIZENS = new CitizensConfig(builder);
         SPEC = builder.build();
     }
 
@@ -263,6 +265,29 @@ public final class CommonConfig {
             maxHappinessPenalty = builder
                     .comment("Maximaler Effizienz-Abzug (Prozentpunkte) bei minimaler Zufriedenheit.")
                     .defineInRange("maxHappinessPenalty", 20, 0, 100);
+
+            builder.pop();
+        }
+    }
+
+    /**
+     * Einstellungen zur Bürgerwirtschaft (Phase 9). Beschäftigte Bürger bekommen periodisch Lohn
+     * aus der Stadtkasse, siehe {@code WageManager}.
+     */
+    public static final class CitizensConfig {
+        public final ModConfigSpec.LongValue wagePerEmployedCitizen;
+        public final ModConfigSpec.IntValue wageIntervalTicks;
+
+        CitizensConfig(ModConfigSpec.Builder builder) {
+            builder.comment("Einstellungen zur Bürgerwirtschaft").push("citizens");
+
+            wagePerEmployedCitizen = builder
+                    .comment("Lohn pro beschäftigtem Bürger und Zyklus (Münzen), gezahlt aus der Stadtkasse.")
+                    .defineInRange("wagePerEmployedCitizen", 5L, 0L, Long.MAX_VALUE);
+
+            wageIntervalTicks = builder
+                    .comment("Wie oft (in Ticks) Löhne ausgezahlt werden. 24000 Ticks entsprechen einem Minecraft-Tag.")
+                    .defineInRange("wageIntervalTicks", 24000, 200, Integer.MAX_VALUE);
 
             builder.pop();
         }

@@ -1,6 +1,9 @@
 package com.urbanexpansion;
 
 import com.mojang.logging.LogUtils;
+import com.urbanexpansion.citizens.CitizenCommand;
+import com.urbanexpansion.citizens.CitizenLifecycleListener;
+import com.urbanexpansion.citizens.WageManager;
 import com.urbanexpansion.city.ColonyLifecycleListener;
 import com.urbanexpansion.config.CommonConfig;
 import com.urbanexpansion.economy.EconomyCommand;
@@ -42,11 +45,14 @@ public class UrbanExpansionMod {
         NeoForge.EVENT_BUS.addListener(LoanCommand::register);
         NeoForge.EVENT_BUS.addListener(LoanManager::onServerTick);
         NeoForge.EVENT_BUS.addListener(InfrastructureCommand::register);
+        NeoForge.EVENT_BUS.addListener(WageManager::onServerTick);
+        NeoForge.EVENT_BUS.addListener(CitizenCommand::register);
     }
 
     private void commonSetup(FMLCommonSetupEvent event) {
         LOGGER.info("Urban Expansion startet ({})", MODID);
         ColonyLifecycleListener.register();
+        CitizenLifecycleListener.register();
         NeoForge.EVENT_BUS.post(new ModReadyEvent());
     }
 }

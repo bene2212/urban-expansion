@@ -35,6 +35,9 @@
   "urbanexpansion.configuration.waterPenalty": "Wasser-Abzug",
   "urbanexpansion.configuration.powerPenalty": "Strom-Abzug",
   "urbanexpansion.configuration.maxHappinessPenalty": "Max. Zufriedenheits-Abzug",
+  "urbanexpansion.configuration.citizens": "Bürger",
+  "urbanexpansion.configuration.wagePerEmployedCitizen": "Lohn pro beschäftigtem Bürger",
+  "urbanexpansion.configuration.wageIntervalTicks": "Lohn-Intervall (Ticks)",
 
   "urbanexpansion.generic.yes": "ja",
   "urbanexpansion.generic.no": "nein",
@@ -67,5 +70,7 @@
   "urbanexpansion.finance.loan.info.none": "Deine Stadt hat keinen laufenden Kredit.",
 
   "urbanexpansion.infrastructure.info.status": "Straße: %s, Wasser: %s, Strom: %s, Effizienz: %s%%",
-  "urbanexpansion.infrastructure.info.unclaimed": "Dieser Chunk gehört keiner Stadt."
+  "urbanexpansion.infrastructure.info.unclaimed": "Dieser Chunk gehört keiner Stadt.",
+
+  "urbanexpansion.citizens.info": "Bürger: %s (%s beschäftigt), Gesamtvermögen: %s Münzen."
 }
