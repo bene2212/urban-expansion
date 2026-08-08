@@ -20,6 +20,7 @@ import com.urbanexpansion.network.StatsInfo;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ChunkPos;
@@ -35,6 +36,9 @@ import java.util.Optional;
  * bisherigen Fachmodulen (city, land, finance, citizens) und sendet ihn als {@link DashboardPayload}
  * an den ausführenden Spieler, der daraufhin den {@link CityDashboardScreen} öffnet. Bleibt bewusst
  * dünn wie {@code LandCommand}: sammelt nur Daten, keine eigene fachliche Logik.
+ *
+ * <p>{@link #buildSnapshotFor} ist paketsichtbar, damit {@link ServerDashboardRequestHandler} (der
+ * Dashboard-Button im Rathausfenster) exakt denselben Snapshot-Code nutzt statt ihn zu duplizieren.</p>
  */
 public final class DashboardCommand {
 
@@ -58,20 +62,30 @@ public final class DashboardCommand {
             return 0;
         }
 
-        CityId cityId = new CityId(colony.getDimension(), colony.getID());
-        Optional<City> city = CityManager.byId(source.getServer(), cityId);
-        if (city.isEmpty()) {
+        Optional<DashboardPayload> payload = buildSnapshotFor(source.getServer(), colony);
+        if (payload.isEmpty()) {
             source.sendFailure(Component.translatable("urbanexpansion.economy.treasury.cityNotFound"));
             return 0;
         }
 
-        DashboardPayload payload = buildPayload(source, cityId, city.get(), colony);
-        PacketDistributor.sendToPlayer(player, payload);
+        PacketDistributor.sendToPlayer(player, payload.get());
         return 1;
     }
 
-    private static DashboardPayload buildPayload(CommandSourceStack source, CityId cityId, City city, IColony colony) {
-        long loanOutstanding = LoanManager.activeLoanOf(source.getServer(), cityId)
+    /**
+     * Baut den Dashboard-Snapshot für die Stadt hinter {@code colony}, sofern eine existiert.
+     */
+    static Optional<DashboardPayload> buildSnapshotFor(MinecraftServer server, IColony colony) {
+        CityId cityId = new CityId(colony.getDimension(), colony.getID());
+        Optional<City> city = CityManager.byId(server, cityId);
+        if (city.isEmpty()) {
+            return Optional.empty();
+        }
+        return Optional.of(buildPayload(server, cityId, city.get(), colony));
+    }
+
+    private static DashboardPayload buildPayload(MinecraftServer server, CityId cityId, City city, IColony colony) {
+        long loanOutstanding = LoanManager.activeLoanOf(server, cityId)
                 .map(Loan::outstandingBalance)
                 .orElse(0L);
         BudgetInfo budget = new BudgetInfo(city.treasuryBalance(), city.totalIncome(), city.totalExpenses(), loanOutstanding);
@@ -83,7 +97,7 @@ public final class DashboardCommand {
 
         int businessCount = 0;
         long totalBusinessProfit = 0;
-        for (Business business : BusinessManager.businessesOf(source.getServer(), cityId)) {
+        for (Business business : BusinessManager.businessesOf(server, cityId)) {
             businessCount++;
             totalBusinessProfit += business.balance();
         }
@@ -91,7 +105,7 @@ public final class DashboardCommand {
 
         ChunkPos townHallChunk = new ChunkPos(city.center());
         List<PlotInfo> plots = new ArrayList<>();
-        for (LandPlot plot : LandManager.plotsOf(source.getServer(), cityId)) {
+        for (LandPlot plot : LandManager.plotsOf(server, cityId)) {
             ChunkPos pos = plot.chunk().pos();
             plots.add(new PlotInfo(pos.x - townHallChunk.x, pos.z - townHallChunk.z));
         }

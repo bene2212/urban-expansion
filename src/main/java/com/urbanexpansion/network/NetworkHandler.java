@@ -1,6 +1,7 @@
 package com.urbanexpansion.network;
 
 import com.urbanexpansion.ui.ClientDashboardHandler;
+import com.urbanexpansion.ui.ServerDashboardRequestHandler;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.handling.IPayloadHandler;
@@ -29,9 +30,14 @@ public final class NetworkHandler {
 
     public static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar("1");
-        IPayloadHandler<DashboardPayload> handler = FMLEnvironment.dist.isClient()
+        IPayloadHandler<DashboardPayload> dashboardHandler = FMLEnvironment.dist.isClient()
                 ? ClientDashboardHandler::handle
                 : (payload, context) -> { };
-        registrar.playToClient(DashboardPayload.TYPE, DashboardPayload.STREAM_CODEC, handler);
+        registrar.playToClient(DashboardPayload.TYPE, DashboardPayload.STREAM_CODEC, dashboardHandler);
+
+        // ServerDashboardRequestHandler references no client-only classes, so it is safe to
+        // classload on both dists — unlike the clientbound handler above, no dist guard needed.
+        registrar.playToServer(RequestDashboardPayload.TYPE, RequestDashboardPayload.STREAM_CODEC,
+                ServerDashboardRequestHandler::handle);
     }
 }
