@@ -11,7 +11,10 @@
     <text id="loan" pos="100 80" size="160 11" color="black"/>
 
     <text id="statsHeader" pos="280 35" size="150 11" color="black" label="$(urbanexpansion.ui.dashboard.stats)"/>
-    <text id="citizens" pos="280 47" size="160 11" color="black"/>
+    <!-- "citizens" ist bereits im gemeinsamen windowtownhall.xml-Layout als Tab-Icon-Button-ID
+         vergeben (siehe MineColonies' Citizens-Tab) - eigene ID muss eindeutig sein, sonst findet
+         findPaneOfTypeByID die falsche Pane und crasht mit ClassCastException. -->
+    <text id="dashboardCitizens" pos="280 47" size="160 11" color="black"/>
     <text id="businesses" pos="280 58" size="160 11" color="black"/>
 
     <text id="chartHeader" pos="100 100" size="150 11" color="black" label="$(urbanexpansion.ui.dashboard.chart)"/>

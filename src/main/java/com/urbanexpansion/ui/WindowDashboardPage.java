@@ -69,7 +69,7 @@ public class WindowDashboardPage extends AbstractBuildingWindow<BuildingTownHall
         findPaneOfTypeByID("loan", Text.class)
                 .setText(Component.translatable("urbanexpansion.ui.dashboard.budget.loan", payload.budget().loanOutstanding()));
 
-        findPaneOfTypeByID("citizens", Text.class).setText(Component.translatable(
+        findPaneOfTypeByID("dashboardCitizens", Text.class).setText(Component.translatable(
                 "urbanexpansion.ui.dashboard.stats.citizens", payload.stats().citizenCount(), payload.stats().employedCount()));
         findPaneOfTypeByID("businesses", Text.class).setText(Component.translatable(
                 "urbanexpansion.ui.dashboard.stats.businesses", payload.stats().businessCount(), payload.stats().totalBusinessProfit()));

@@ -37,16 +37,19 @@ public final class TownHallDashboardTabInjector {
     private static final ResourceLocation ICON_TEXTURE =
             ResourceLocation.fromNamespaceAndPath("minecolonies", "textures/gui/red_wax_stats.png");
 
-    // Naechster Slot unterhalb des letzten bestehenden Tabs (settings0/settings, pos "56 217"/"62 215",
-    // beide 24px unter dem vorherigen) - bei 24px Abstand wuerde y=241 das 243px hohe Fenster
-    // ueberschreiten, daher enger an 226/224 gesetzt (siehe Plan: "Feinjustierung erwartet").
-    private static final int RIBBON_X = 56;
-    private static final int RIBBON_Y = 226;
+    // Die 7 bestehenden Tabs haengen links vom Buch (Buchbild "pos 75 0 size 374 243", Tabs bei
+    // x=56/62 - links ausserhalb bzw. leicht ueberlappend mit dem Buchrand). Auf der linken Seite
+    // ist nach 7 Tabs bei 24px Abstand kein Platz mehr fuer einen 8. (Nutzer-Feedback: Leiste
+    // stattdessen an den rechten Buchrand). Rechter Buchrand liegt bei x=449 (75+374); der Bereich
+    // x=449-524 ist in windowtownhall.xml komplett frei. Position spiegelt das linke Muster
+    // (Ribbon aussen, Icon 6px weiter innen/2px tiefer) auf derselben Hoehe wie der "Actions"-Tab.
+    private static final int RIBBON_X = 449;
+    private static final int RIBBON_Y = 71;
     private static final int RIBBON_WIDTH = 31;
     private static final int RIBBON_HEIGHT = 14;
 
-    private static final int ICON_X = 62;
-    private static final int ICON_Y = 224;
+    private static final int ICON_X = 455;
+    private static final int ICON_Y = 69;
     private static final int ICON_SIZE = 17;
 
     private TownHallDashboardTabInjector() {
