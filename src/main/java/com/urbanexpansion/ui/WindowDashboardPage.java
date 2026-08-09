@@ -7,7 +7,9 @@ import com.ldtteam.blockui.controls.Text;
 import com.ldtteam.blockui.controls.TextField;
 import com.ldtteam.blockui.controls.TextFieldVanilla;
 import com.ldtteam.blockui.views.View;
+import com.minecolonies.api.colony.buildings.workerbuildings.ITownHallView;
 import com.minecolonies.core.client.gui.AbstractBuildingWindow;
+import com.minecolonies.core.client.gui.map.MinecraftMap;
 import com.minecolonies.core.client.gui.townhall.WindowAlliancePage;
 import com.minecolonies.core.client.gui.townhall.WindowCitizenPage;
 import com.minecolonies.core.client.gui.townhall.WindowInfoPage;
@@ -23,8 +25,10 @@ import com.urbanexpansion.network.PurchasableChunkInfo;
 import com.urbanexpansion.network.RequestLandPurchasePayload;
 import com.urbanexpansion.network.RequestRepayLoanPayload;
 import com.urbanexpansion.network.RequestTakeLoanPayload;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import static com.minecolonies.api.util.constant.WindowConstants.*;
@@ -84,7 +88,7 @@ public class WindowDashboardPage extends AbstractBuildingWindow<BuildingTownHall
                 "urbanexpansion.ui.dashboard.stats.businesses", payload.stats().businessCount(), payload.stats().totalBusinessProfit()));
 
         renderChart(findPaneOfTypeByID("chartArea", View.class), payload);
-        renderMap(findPaneOfTypeByID("mapArea", View.class), payload);
+        renderMap(findPaneOfTypeByID("mapArea", View.class), payload, townHall);
         wireLoanControls();
     }
 
@@ -129,13 +133,16 @@ public class WindowDashboardPage extends AbstractBuildingWindow<BuildingTownHall
     }
 
     /**
-     * Zeichnet gekaufte Grundstücke als flache Farbflächen (rein informativ) und angrenzende,
-     * kaufbare Chunks als echte Buttons mit Preis-Tooltip — Design-Prinzip: interaktive Elemente
-     * sollen auch wie Buttons aussehen, statische Flächen nicht. Ein Klick sendet
-     * {@link RequestLandPurchasePayload}; die Antwort öffnet über {@link ClientDashboardResponseHandler}
-     * ohnehin ein frisches {@link WindowDashboardPage}, die Karte aktualisiert sich also von selbst.
+     * Zeichnet echtes Gelände als Hintergrund (siehe {@link #renderTerrain}), darüber gekaufte
+     * Grundstücke als flache Farbflächen (rein informativ) und angrenzende, kaufbare Chunks als
+     * echte Buttons mit Preis-Tooltip — Design-Prinzip: interaktive Elemente sollen auch wie
+     * Buttons aussehen, statische Flächen nicht. Ein Klick sendet {@link RequestLandPurchasePayload};
+     * die Antwort öffnet über {@link ClientDashboardResponseHandler} ohnehin ein frisches
+     * {@link WindowDashboardPage}, die Karte aktualisiert sich also von selbst.
      */
-    private void renderMap(View mapArea, DashboardPayload payload) {
+    private void renderMap(View mapArea, DashboardPayload payload, BuildingTownHall.View townHall) {
+        renderTerrain(mapArea, townHall);
+
         int centerX = mapArea.getWidth() / 2;
         int centerY = mapArea.getHeight() / 2;
         int step = MAP_CELL_SIZE + MAP_CELL_GAP;
@@ -165,6 +172,50 @@ public class WindowDashboardPage extends AbstractBuildingWindow<BuildingTownHall
             PaneBuilders.singleLineTooltip(
                     Component.translatable("urbanexpansion.ui.dashboard.map.buy", candidate.price()), buyButton);
         }
+    }
+
+    /**
+     * Legt echtes Gelände als Hintergrund der Grundstückskarte, damit man sieht, was man kauft —
+     * Nutzer-Feedback nach der ersten Umsetzung. Nutzt {@link ITownHallView#getMapDataList()}, das
+     * Rathaus hält bereits echte, vom Spiel selbst befüllte Kartenkacheln synchron (dieselben Daten,
+     * die MineColonies' eigene {@code WindowColonyMap} anzeigt) — kein eigenes Gelände-Sampling
+     * nötig. Wählt die feinste (kleinste) Kachel, die die Rathausposition abdeckt, und skaliert sie
+     * so, dass 1 Chunk exakt einer Rasterzelle entspricht (siehe {@link #MAP_CELL_SIZE}). Falls noch
+     * keine Kartendaten vorliegen (frisch gegründete Stadt), wird einfach nichts gezeichnet.
+     */
+    private void renderTerrain(View mapArea, BuildingTownHall.View townHall) {
+        BlockPos townHallPos = townHall.getID();
+        ITownHallView.MapEntry best = null;
+        int bestScale = Integer.MAX_VALUE;
+
+        for (ITownHallView.MapEntry entry : townHall.getMapDataList()) {
+            MapItemSavedData mapData = entry.mapData();
+            int scale = 1 << mapData.scale;
+            int halfCoverage = MinecraftMap.MAP_CENTER * scale;
+            boolean covers = Math.abs(townHallPos.getX() - mapData.centerX) <= halfCoverage
+                    && Math.abs(townHallPos.getZ() - mapData.centerZ) <= halfCoverage;
+            if (covers && scale < bestScale) {
+                best = entry;
+                bestScale = scale;
+            }
+        }
+
+        if (best == null) {
+            return;
+        }
+
+        MapItemSavedData mapData = best.mapData();
+        double pixelsPerBlock = (double) (MAP_CELL_SIZE + MAP_CELL_GAP) / 16.0;
+        int displaySize = (int) Math.round(MinecraftMap.MAP_SIZE * bestScale * pixelsPerBlock);
+
+        double screenCenterX = mapArea.getWidth() / 2.0 + (mapData.centerX - townHallPos.getX()) * pixelsPerBlock;
+        double screenCenterY = mapArea.getHeight() / 2.0 + (mapData.centerZ - townHallPos.getZ()) * pixelsPerBlock;
+
+        MinecraftMap terrain = new MinecraftMap();
+        terrain.setPosition((int) Math.round(screenCenterX - displaySize / 2.0), (int) Math.round(screenCenterY - displaySize / 2.0));
+        terrain.setSize(displaySize, displaySize);
+        terrain.setMapData(best.mapId(), mapData);
+        mapArea.addChild(terrain);
     }
 
     private void addSolidRect(View parent, int x, int y, int width, int height, int red, int green, int blue, int alpha) {
