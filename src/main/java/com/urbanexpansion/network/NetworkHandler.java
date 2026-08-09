@@ -2,6 +2,7 @@ package com.urbanexpansion.network;
 
 import com.urbanexpansion.ui.ClientDashboardResponseHandler;
 import com.urbanexpansion.ui.ServerDashboardRequestHandler;
+import com.urbanexpansion.ui.ServerLandPurchaseHandler;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.handling.IPayloadHandler;
@@ -34,9 +35,12 @@ public final class NetworkHandler {
                 : (payload, context) -> { };
         registrar.playToClient(DashboardPayload.TYPE, DashboardPayload.STREAM_CODEC, dashboardHandler);
 
-        // ServerDashboardRequestHandler references no client-only classes, so it is safe to
-        // classload on both dists — unlike the clientbound handler above, no dist guard needed.
+        // ServerDashboardRequestHandler/ServerLandPurchaseHandler reference no client-only classes,
+        // so it is safe to classload on both dists — unlike the clientbound handler above, no dist
+        // guard needed.
         registrar.playToServer(RequestDashboardPayload.TYPE, RequestDashboardPayload.STREAM_CODEC,
                 ServerDashboardRequestHandler::handle);
+        registrar.playToServer(RequestLandPurchasePayload.TYPE, RequestLandPurchasePayload.STREAM_CODEC,
+                ServerLandPurchaseHandler::handle);
     }
 }

@@ -35,6 +35,27 @@ class LandManagerTest {
     }
 
     @Test
+    void adjacentCandidatesReturnsAllFourNeighboursOfASingleOwnedChunk() {
+        Set<ChunkKey> owned = Set.of(chunk(0, 0));
+
+        Set<ChunkKey> candidates = LandManager.adjacentCandidates(owned);
+
+        assertEquals(Set.of(chunk(1, 0), chunk(-1, 0), chunk(0, 1), chunk(0, -1)), candidates);
+    }
+
+    @Test
+    void adjacentCandidatesExcludesAlreadyOwnedChunks() {
+        Set<ChunkKey> owned = Set.of(chunk(0, 0), chunk(1, 0));
+
+        Set<ChunkKey> candidates = LandManager.adjacentCandidates(owned);
+
+        assertFalse(candidates.contains(chunk(1, 0)));
+        assertFalse(candidates.contains(chunk(0, 0)));
+        assertTrue(candidates.contains(chunk(2, 0)));
+        assertTrue(candidates.contains(chunk(0, 1)));
+    }
+
+    @Test
     void evaluatePurchaseSucceedsWhenAllConditionsMet() {
         LandManager.PurchaseResult result = LandManager.evaluatePurchase(
                 chunk(1, 0), Set.of(chunk(0, 0)), false, 10, 500L, 250L);

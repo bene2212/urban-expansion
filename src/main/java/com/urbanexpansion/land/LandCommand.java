@@ -5,7 +5,6 @@ import com.minecolonies.api.colony.IColonyManager;
 import com.urbanexpansion.city.City;
 import com.urbanexpansion.city.CityId;
 import com.urbanexpansion.city.CityManager;
-import com.urbanexpansion.events.LandClaimedEvent;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.commands.CommandSourceStack;
@@ -14,15 +13,17 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ChunkPos;
-import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 import java.util.Optional;
 
 /**
- * {@code /urbanexpansion land buy|info} — Interaktion mit dem Grundstückssystem, solange es noch
- * keine Rathaus-UI gibt (Phase 11). Bleibt bewusst dünn: die eigentliche Logik steckt in
- * {@link LandManager}, hier wird nur zwischen Spieler/Chat und {@link LandManager} vermittelt.
+ * {@code /urbanexpansion land buy|info} — Chat-Befehl-Zugriff auf das Grundstückssystem, gedacht
+ * für Fernzugriff/Automatisierung. Der normale Weg für Spieler ist die interaktive
+ * Grundstückskarte im Rathaus-Dashboard ({@code WindowDashboardPage}/{@code
+ * ServerLandPurchaseHandler}) — beide Wege nutzen denselben {@link LandManager#purchase}. Bleibt
+ * bewusst dünn: die eigentliche Logik steckt in {@link LandManager}, hier wird nur zwischen
+ * Spieler/Chat und {@link LandManager} vermittelt.
  */
 public final class LandCommand {
 
@@ -56,9 +57,6 @@ public final class LandCommand {
         LandManager.PurchaseResult result = LandManager.purchase(source.getServer(), cityId, chunk);
 
         if (result == LandManager.PurchaseResult.SUCCESS) {
-            MineColoniesClaimSync.claim(level, chunk.pos(), colony.getID());
-            LandPlot plot = new LandPlot(chunk, cityId, System.currentTimeMillis());
-            NeoForge.EVENT_BUS.post(new LandClaimedEvent(plot));
             source.sendSuccess(() -> Component.translatable("urbanexpansion.land.buy.success", price), true);
             return 1;
         }

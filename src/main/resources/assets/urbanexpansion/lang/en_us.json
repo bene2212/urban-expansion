@@ -90,5 +90,6 @@
   "urbanexpansion.ui.dashboard.stats.businesses": "Businesses: %s (profit: %s coins)",
   "urbanexpansion.ui.dashboard.chart": "Chart: Income vs. Expenses",
   "urbanexpansion.ui.dashboard.map": "Land Map",
+  "urbanexpansion.ui.dashboard.map.buy": "Buy for %s coins",
   "urbanexpansion.ui.dashboard.button": "City Dashboard"
 }

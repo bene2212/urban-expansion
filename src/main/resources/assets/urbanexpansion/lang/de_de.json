@@ -90,5 +90,6 @@
   "urbanexpansion.ui.dashboard.stats.businesses": "Unternehmen: %s (Gewinn: %s Münzen)",
   "urbanexpansion.ui.dashboard.chart": "Diagramm: Einnahmen vs. Ausgaben",
   "urbanexpansion.ui.dashboard.map": "Grundstückskarte",
+  "urbanexpansion.ui.dashboard.map.buy": "Für %s Münzen kaufen",
   "urbanexpansion.ui.dashboard.button": "Stadtverwaltung"
 }

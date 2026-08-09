@@ -1,5 +1,7 @@
 package com.urbanexpansion.ui;
 
+import com.ldtteam.blockui.PaneBuilders;
+import com.ldtteam.blockui.controls.ButtonImage;
 import com.ldtteam.blockui.controls.Gradient;
 import com.ldtteam.blockui.controls.Text;
 import com.ldtteam.blockui.views.View;
@@ -15,8 +17,11 @@ import com.minecolonies.core.colony.buildings.workerbuildings.BuildingTownHall;
 import com.urbanexpansion.UrbanExpansionMod;
 import com.urbanexpansion.network.DashboardPayload;
 import com.urbanexpansion.network.PlotInfo;
+import com.urbanexpansion.network.PurchasableChunkInfo;
+import com.urbanexpansion.network.RequestLandPurchasePayload;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import static com.minecolonies.api.util.constant.WindowConstants.*;
 
@@ -43,7 +48,7 @@ import static com.minecolonies.api.util.constant.WindowConstants.*;
 public class WindowDashboardPage extends AbstractBuildingWindow<BuildingTownHall.View> {
 
     private static final int CHART_MAX_HEIGHT = 60;
-    private static final int MAP_CELL_SIZE = 6;
+    private static final int MAP_CELL_SIZE = 8;
     private static final int MAP_CELL_GAP = 1;
 
     public WindowDashboardPage(BuildingTownHall.View townHall, DashboardPayload payload) {
@@ -95,6 +100,13 @@ public class WindowDashboardPage extends AbstractBuildingWindow<BuildingTownHall
         addSolidRect(chartArea, 40, CHART_MAX_HEIGHT - expenseHeight, 30, expenseHeight, 160, 60, 60, 255);
     }
 
+    /**
+     * Zeichnet gekaufte Grundstücke als flache Farbflächen (rein informativ) und angrenzende,
+     * kaufbare Chunks als echte Buttons mit Preis-Tooltip — Design-Prinzip: interaktive Elemente
+     * sollen auch wie Buttons aussehen, statische Flächen nicht. Ein Klick sendet
+     * {@link RequestLandPurchasePayload}; die Antwort öffnet über {@link ClientDashboardResponseHandler}
+     * ohnehin ein frisches {@link WindowDashboardPage}, die Karte aktualisiert sich also von selbst.
+     */
     private void renderMap(View mapArea, DashboardPayload payload) {
         int centerX = mapArea.getWidth() / 2;
         int centerY = mapArea.getHeight() / 2;
@@ -109,6 +121,21 @@ public class WindowDashboardPage extends AbstractBuildingWindow<BuildingTownHall
             } else {
                 addSolidRect(mapArea, cellX, cellY, MAP_CELL_SIZE, MAP_CELL_SIZE, 70, 130, 210, 255);
             }
+        }
+
+        for (PurchasableChunkInfo candidate : payload.purchasableChunks()) {
+            int cellX = centerX + candidate.dx() * step - MAP_CELL_SIZE / 2;
+            int cellY = centerY + candidate.dz() * step - MAP_CELL_SIZE / 2;
+
+            ButtonImage buyButton = new ButtonImage();
+            buyButton.setPosition(cellX, cellY);
+            buyButton.setSize(MAP_CELL_SIZE, MAP_CELL_SIZE);
+            buyButton.setHandler(ignored -> PacketDistributor.sendToServer(
+                    new RequestLandPurchasePayload(candidate.dx(), candidate.dz())));
+            mapArea.addChild(buyButton);
+            // Tooltip muss NACH addChild gebaut werden, siehe TownHallDashboardTabInjector.
+            PaneBuilders.singleLineTooltip(
+                    Component.translatable("urbanexpansion.ui.dashboard.map.buy", candidate.price()), buyButton);
         }
     }
 

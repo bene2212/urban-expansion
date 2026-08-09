@@ -16,7 +16,8 @@ class DashboardPayloadTest {
                 "Springfield",
                 new BudgetInfo(1000L, 5000L, 3000L, 250L),
                 new StatsInfo(12, 8, 4, 900L),
-                List.of(new PlotInfo(0, 0), new PlotInfo(1, 0), new PlotInfo(-1, 2))
+                List.of(new PlotInfo(0, 0), new PlotInfo(1, 0), new PlotInfo(-1, 2)),
+                List.of(new PurchasableChunkInfo(2, 0, 150L), new PurchasableChunkInfo(0, -1, 200L))
         );
         ByteBuf buffer = Unpooled.buffer();
 
@@ -27,5 +28,6 @@ class DashboardPayloadTest {
         assertEquals(original.budget(), decoded.budget());
         assertEquals(original.stats(), decoded.stats());
         assertEquals(original.plots(), decoded.plots());
+        assertEquals(original.purchasableChunks(), decoded.purchasableChunks());
     }
 }

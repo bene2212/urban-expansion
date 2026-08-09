@@ -23,10 +23,14 @@ Umgesetzt:
   entsteht automatisch eine `City` mit Name, Stadtkasse/Startkapital (`config: city.startingCapital`)
   und einem konfigurierbaren Startgebiet (`config: city.startAreaRadiusChunks`, Default 3×3 Chunks).
   Persistiert über `CitySavedData`/`CityManager`. Der Gründer bekommt eine Chat-Bestätigung.
-- **Grundstückssystem**: Chunks gehören Städten (`LandPlot`/`LandSavedData`/`LandManager`), können
-  über `/urbanexpansion land buy` gekauft werden (muss an ein bestehendes Grundstück angrenzen,
-  Limit `config: land.maxChunksPerCity`), Besitz und Preis lassen sich mit `/urbanexpansion land
-  info` abfragen. Der automatische MineColonies-Radius wird direkt bei Gründung durch
+- **Grundstückssystem**: Chunks gehören Städten (`LandPlot`/`LandSavedData`/`LandManager`), müssen an
+  ein bestehendes Grundstück angrenzen (Limit `config: land.maxChunksPerCity`). Der normale Weg ist
+  die interaktive Grundstückskarte im Rathaus-Dashboard: angrenzende, noch nicht gekaufte Chunks
+  erscheinen dort als anklickbare Kacheln mit Preis-Tooltip, ein Klick kauft sofort und aktualisiert
+  Karte/Budget direkt (`RequestLandPurchasePayload`/`ServerLandPurchaseHandler`). `/urbanexpansion
+  land buy|info` bleiben als Chat-Befehl-Alternative bestehen — beide Wege nutzen denselben
+  `LandManager.purchase` (inklusive Claim-Sync und Event, jetzt einheitlich im Manager statt im
+  Befehl). Der automatische MineColonies-Radius wird direkt bei Gründung durch
   `MineColoniesClaimSync` auf unser eigenes Startgebiet zurückgeführt — MineColonies-Gebäude sind
   dadurch nur noch auf gekauften/Start-Grundstücken platzierbar.
 - **Land Value**: Jeder Chunk hat einen aus Wasser, Wald, Geländehöhe (`config:

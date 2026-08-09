@@ -5,6 +5,7 @@ import com.urbanexpansion.city.CityId;
 import com.urbanexpansion.city.CityManager;
 import com.urbanexpansion.config.CommonConfig;
 import com.urbanexpansion.economy.EconomyManager;
+import com.urbanexpansion.events.LandClaimedEvent;
 import com.urbanexpansion.save.SavedDataAccess;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
@@ -12,6 +13,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.neoforged.neoforge.common.NeoForge;
 
 import java.util.LinkedHashSet;
 import java.util.Optional;
@@ -84,6 +86,30 @@ public final class LandManager {
     }
 
     /**
+     * Alle Chunks, die direkt an mindestens einen der {@code ownedChunks} angrenzen, ohne selbst
+     * darin enthalten zu sein. Pure Funktion (keine Server-Abhängigkeit, kein Wissen darüber, ob
+     * ein Kandidat schon jemand anderem gehört) — der Aufrufer filtert das Ergebnis gegen
+     * {@link #ownerOf} und das Chunklimit, z. B. um Kaufoptionen für die Grundstückskarte
+     * zusammenzustellen.
+     */
+    public static Set<ChunkKey> adjacentCandidates(Set<ChunkKey> ownedChunks) {
+        Set<ChunkKey> candidates = new LinkedHashSet<>();
+        for (ChunkKey owned : ownedChunks) {
+            ChunkPos pos = owned.pos();
+            for (ChunkPos neighborPos : new ChunkPos[]{
+                    new ChunkPos(pos.x + 1, pos.z), new ChunkPos(pos.x - 1, pos.z),
+                    new ChunkPos(pos.x, pos.z + 1), new ChunkPos(pos.x, pos.z - 1)
+            }) {
+                ChunkKey neighbor = new ChunkKey(owned.dimension(), neighborPos);
+                if (!ownedChunks.contains(neighbor)) {
+                    candidates.add(neighbor);
+                }
+            }
+        }
+        return candidates;
+    }
+
+    /**
      * Reine Entscheidungslogik für einen Kaufversuch, ohne jede Seiteneffekte oder Server-
      * Abhängigkeit — daher unabhängig testbar. {@link #purchase(MinecraftServer, CityId, ChunkKey)}
      * sammelt die Eingaben aus dem echten Zustand und führt bei {@link PurchaseResult#SUCCESS} die
@@ -109,10 +135,13 @@ public final class LandManager {
     /**
      * Kauft einen Chunk für {@code city}: prüft Besitz, Angrenzung, Chunklimit und Guthaben,
      * bucht den nach Land Value berechneten Preis (siehe {@link #priceOf}) über
-     * {@link EconomyManager#withdraw} von der Stadtkasse ab und trägt das Grundstück ein.
-     * Synchronisiert die MineColonies-Chunk-Claim-Capability nicht selbst — das übernimmt der
-     * Aufrufer über {@link MineColoniesClaimSync}, da nur dort MineColonies-Klassen referenziert
-     * werden sollen.
+     * {@link EconomyManager#withdraw} von der Stadtkasse ab, trägt das Grundstück ein und
+     * synchronisiert bei Erfolg die MineColonies-Chunk-Claim-Capability
+     * ({@link MineColoniesClaimSync}) sowie das Posten von {@link LandClaimedEvent} — analog dazu,
+     * wie {@code LoanManager}/{@code TaxManager} ihre Nebenwirkungen ebenfalls selbst übernehmen,
+     * statt sie dem Aufrufer zu überlassen. Dadurch nutzen sowohl der Chat-Befehl
+     * ({@code LandCommand}) als auch der Kartenklick ({@code ServerLandPurchaseHandler}) exakt
+     * denselben, vollständigen Kaufvorgang.
      */
     public static PurchaseResult purchase(MinecraftServer server, CityId cityId, ChunkKey chunk) {
         Optional<City> city = CityManager.byId(server, cityId);
@@ -137,7 +166,11 @@ public final class LandManager {
         if (EconomyManager.withdraw(server, cityId, price) != EconomyManager.TransactionResult.SUCCESS) {
             return PurchaseResult.INSUFFICIENT_FUNDS;
         }
-        record(server, cityId, chunk);
+        LandPlot plot = record(server, cityId, chunk);
+
+        MineColoniesClaimSync.claim(server.getLevel(chunk.dimension()), chunk.pos(), cityId.colonyId());
+        NeoForge.EVENT_BUS.post(new LandClaimedEvent(plot));
+
         return PurchaseResult.SUCCESS;
     }
 

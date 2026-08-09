@@ -11,12 +11,14 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Snapshot einer Stadt für das Rathaus-Dashboard ({@link com.urbanexpansion.ui.CityDashboardScreen}).
- * Wird einmalig serverseitig aus allen bisherigen Modulen zusammengestellt (siehe
- * {@code com.urbanexpansion.ui.DashboardCommand}) und an den anfragenden Spieler gesendet — kein
- * Live-Request-Response-Zyklus, ein Snapshot reicht für eine Verwaltungsübersicht.
+ * Snapshot einer Stadt für das Rathaus-Dashboard ({@link com.urbanexpansion.ui.WindowDashboardPage}).
+ * Wird serverseitig aus allen bisherigen Modulen zusammengestellt (siehe
+ * {@code com.urbanexpansion.ui.DashboardCommand}) und an den anfragenden Spieler gesendet —
+ * entweder einmalig (Rathaus öffnen) oder als Refresh nach einer Aktion (Grundstückskauf,
+ * Kredit), damit die Anzeige nach jeder Änderung aktuell bleibt.
  */
-public record DashboardPayload(String cityName, BudgetInfo budget, StatsInfo stats, List<PlotInfo> plots)
+public record DashboardPayload(String cityName, BudgetInfo budget, StatsInfo stats, List<PlotInfo> plots,
+                                List<PurchasableChunkInfo> purchasableChunks)
         implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<DashboardPayload> TYPE =
@@ -25,11 +27,15 @@ public record DashboardPayload(String cityName, BudgetInfo budget, StatsInfo sta
     private static final StreamCodec<ByteBuf, List<PlotInfo>> PLOT_LIST_CODEC =
             ByteBufCodecs.<ByteBuf, PlotInfo, List<PlotInfo>>collection(ArrayList::new, PlotInfo.STREAM_CODEC);
 
+    private static final StreamCodec<ByteBuf, List<PurchasableChunkInfo>> PURCHASABLE_LIST_CODEC =
+            ByteBufCodecs.<ByteBuf, PurchasableChunkInfo, List<PurchasableChunkInfo>>collection(ArrayList::new, PurchasableChunkInfo.STREAM_CODEC);
+
     public static final StreamCodec<ByteBuf, DashboardPayload> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.STRING_UTF8, DashboardPayload::cityName,
             BudgetInfo.STREAM_CODEC, DashboardPayload::budget,
             StatsInfo.STREAM_CODEC, DashboardPayload::stats,
             PLOT_LIST_CODEC, DashboardPayload::plots,
+            PURCHASABLE_LIST_CODEC, DashboardPayload::purchasableChunks,
             DashboardPayload::new
     );
 
