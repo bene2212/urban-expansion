@@ -105,17 +105,10 @@ Umgesetzt:
   anfühlt statt wie ein separates Menü — mit den von CLAUDE.md geforderten Bereichen: Budget (Kasse,
   Einnahmen/Ausgaben, offener Kredit), Statistiken (Bürger/Beschäftigte, Unternehmen/Gewinn), ein
   einfaches Balkendiagramm Einnahmen vs. Ausgaben (BlockUI-`Gradient`-Panes) und eine
-  Grundstückskarte. Die 8. Lesezeichen-Leiste nutzt mangels freier MineColonies-Grafik eine
-  bestehende Textur wiederverwendet (wie MineColonies selbst es für Settings tut) — optisch ggf.
-  noch nachzujustieren. Grundstückskarte und Budget sind inzwischen interaktiv, siehe unten.
-- **Grundstückskarte mit echtem Gelände**: Die Karte im Dashboard zeigt jetzt echtes Gelände als
-  Hintergrund statt nur einer leeren Fläche — Nutzer-Feedback ("sieht man, was man kauft").
-  `WindowDashboardPage#renderTerrain` nutzt `ITownHallView#getMapDataList()`, das Rathaus hält
-  bereits echte, vom Spiel selbst befüllte Kartenkacheln synchron (dieselben Daten, die
-  MineColonies' eigene `WindowColonyMap` anzeigt) — kein eigenes Gelände-Sampling nötig. Wählt die
-  feinste verfügbare Kachel, die die Rathausposition abdeckt, und skaliert sie so, dass 1 Chunk
-  exakt einer Rasterzelle entspricht. Falls für eine frisch gegründete Stadt noch keine
-  Kartendaten vorliegen, bleibt der Hintergrund einfach leer (kein Fehler).
+  Grundstückskarte (Raster relativ zum Rathaus-Chunk). Rein anzeigend, ohne Interaktion — Aktionen
+  laufen weiterhin über die bestehenden Befehle. Die 8. Lesezeichen-Leiste nutzt mangels freier
+  MineColonies-Grafik eine bestehende Textur wiederverwendet (wie MineColonies selbst es für
+  Settings tut) — optisch ggf. noch nachzujustieren.
 
 Noch **nicht** umgesetzt: Insolvenz/Expansion von Unternehmen, Sparen/Konsum der Bürger, ein
 eigenständiges Zufriedenheitssystem. Weitere Land-Value-Faktoren (Parks, Straßen, Industrie,
