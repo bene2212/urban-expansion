@@ -20,21 +20,13 @@ import com.urbanexpansion.network.DashboardPayload;
 import com.urbanexpansion.network.PlotInfo;
 import com.urbanexpansion.network.PurchasableChunkInfo;
 import com.urbanexpansion.network.StatsInfo;
-import com.urbanexpansion.network.TerrainTileInfo;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.chunk.LevelChunk;
-import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.material.MapColor;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
@@ -54,14 +46,6 @@ import java.util.Set;
  * Dashboard-Button im Rathausfenster) exakt denselben Snapshot-Code nutzt statt ihn zu duplizieren.</p>
  */
 public final class DashboardCommand {
-
-    /**
-     * Radius (in Chunks) um das Rathaus, für den Geländefarben für die Kartenhintergrund-Kacheln
-     * berechnet werden. Bewusst kleiner gehalten als der sichtbare Kartenbereich könnte fassen
-     * (siehe {@code WindowDashboardPage}) — jede zusätzliche Chunk-Reihe kostet einen weiteren
-     * {@code ServerLevel#getChunk}-Aufruf pro Dashboard-Öffnung/-Aktion, nicht nur einmalig.
-     */
-    private static final int TERRAIN_RADIUS_CHUNKS = 5;
 
     private DashboardCommand() {
     }
@@ -144,32 +128,6 @@ public final class DashboardCommand {
             }
         }
 
-        List<TerrainTileInfo> terrainTiles = terrainTilesAround(server, colony.getDimension(), townHallChunk);
-
-        return new DashboardPayload(city.name(), budget, stats, plots, purchasableChunks, terrainTiles);
-    }
-
-    /**
-     * Geländefarbe (Oberflächenblock am Chunk-Mittelpunkt, wie ein Vanilla-Kartenitem sie einfärben
-     * würde) für jeden Chunk in einem quadratischen Radius um das Rathaus — Hintergrund der
-     * Grundstückskarte, damit man sieht, was man kauft, statt einer leeren Fläche. Nicht von
-     * {@code getMapDataList()} abhängig (das liefert nur vom Spieler ins Rathaus gelegte, bereits
-     * erkundete Vanilla-Kartenitems, für eine frische Stadt also immer leer).
-     */
-    private static List<TerrainTileInfo> terrainTilesAround(MinecraftServer server, ResourceKey<Level> dimension, ChunkPos townHallChunk) {
-        ServerLevel level = server.getLevel(dimension);
-        List<TerrainTileInfo> tiles = new ArrayList<>();
-        for (int dx = -TERRAIN_RADIUS_CHUNKS; dx <= TERRAIN_RADIUS_CHUNKS; dx++) {
-            for (int dz = -TERRAIN_RADIUS_CHUNKS; dz <= TERRAIN_RADIUS_CHUNKS; dz++) {
-                LevelChunk chunk = level.getChunk(townHallChunk.x + dx, townHallChunk.z + dz);
-                ChunkPos pos = chunk.getPos();
-                int surfaceY = chunk.getHeight(Heightmap.Types.WORLD_SURFACE, 8, 8) - 1;
-                BlockPos samplePos = new BlockPos(pos.getMiddleBlockX(), surfaceY, pos.getMiddleBlockZ());
-                BlockState surfaceBlock = chunk.getBlockState(samplePos);
-                MapColor mapColor = surfaceBlock.getMapColor(level, samplePos);
-                tiles.add(new TerrainTileInfo(dx, dz, mapColor.col));
-            }
-        }
-        return tiles;
+        return new DashboardPayload(city.name(), budget, stats, plots, purchasableChunks);
     }
 }

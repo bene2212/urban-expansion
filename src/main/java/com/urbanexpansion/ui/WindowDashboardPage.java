@@ -7,7 +7,9 @@ import com.ldtteam.blockui.controls.Text;
 import com.ldtteam.blockui.controls.TextField;
 import com.ldtteam.blockui.controls.TextFieldVanilla;
 import com.ldtteam.blockui.views.View;
+import com.minecolonies.api.colony.buildings.workerbuildings.ITownHallView;
 import com.minecolonies.core.client.gui.AbstractBuildingWindow;
+import com.minecolonies.core.client.gui.map.MinecraftMap;
 import com.minecolonies.core.client.gui.townhall.WindowAlliancePage;
 import com.minecolonies.core.client.gui.townhall.WindowCitizenPage;
 import com.minecolonies.core.client.gui.townhall.WindowInfoPage;
@@ -23,9 +25,10 @@ import com.urbanexpansion.network.PurchasableChunkInfo;
 import com.urbanexpansion.network.RequestLandPurchasePayload;
 import com.urbanexpansion.network.RequestRepayLoanPayload;
 import com.urbanexpansion.network.RequestTakeLoanPayload;
-import com.urbanexpansion.network.TerrainTileInfo;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import static com.minecolonies.api.util.constant.WindowConstants.*;
@@ -85,7 +88,7 @@ public class WindowDashboardPage extends AbstractBuildingWindow<BuildingTownHall
                 "urbanexpansion.ui.dashboard.stats.businesses", payload.stats().businessCount(), payload.stats().totalBusinessProfit()));
 
         renderChart(findPaneOfTypeByID("chartArea", View.class), payload);
-        renderMap(findPaneOfTypeByID("mapArea", View.class), payload);
+        renderMap(findPaneOfTypeByID("mapArea", View.class), payload, townHall);
         wireLoanControls();
     }
 
@@ -137,8 +140,8 @@ public class WindowDashboardPage extends AbstractBuildingWindow<BuildingTownHall
      * die Antwort öffnet über {@link ClientDashboardResponseHandler} ohnehin ein frisches
      * {@link WindowDashboardPage}, die Karte aktualisiert sich also von selbst.
      */
-    private void renderMap(View mapArea, DashboardPayload payload) {
-        renderTerrain(mapArea, payload);
+    private void renderMap(View mapArea, DashboardPayload payload, BuildingTownHall.View townHall) {
+        renderTerrain(mapArea, townHall);
 
         int centerX = mapArea.getWidth() / 2;
         int centerY = mapArea.getHeight() / 2;
@@ -173,26 +176,46 @@ public class WindowDashboardPage extends AbstractBuildingWindow<BuildingTownHall
 
     /**
      * Legt echtes Gelände als Hintergrund der Grundstückskarte, damit man sieht, was man kauft —
-     * Nutzer-Feedback nach der ersten Umsetzung. Nutzt {@link TerrainTileInfo}s, die der Server
-     * bereits aus den tatsächlichen Oberflächenblöcken berechnet hat (siehe
-     * {@code com.urbanexpansion.ui.DashboardCommand}) — bewusst NICHT
-     * {@code ITownHallView#getMapDataList()}: das liefert nur vom Spieler ins Rathaus gelegte,
-     * bereits vollständig erkundete Vanilla-Kartenitems, für eine frische Stadt also immer leer
-     * (live getestet). Eine Kachel pro Chunk, exakt so groß wie eine Rasterzelle.
+     * Nutzer-Feedback nach der ersten Umsetzung. Nutzt {@link ITownHallView#getMapDataList()}, das
+     * Rathaus hält bereits echte, vom Spiel selbst befüllte Kartenkacheln synchron (dieselben Daten,
+     * die MineColonies' eigene {@code WindowColonyMap} anzeigt) — kein eigenes Gelände-Sampling
+     * nötig. Wählt die feinste (kleinste) Kachel, die die Rathausposition abdeckt, und skaliert sie
+     * so, dass 1 Chunk exakt einer Rasterzelle entspricht (siehe {@link #MAP_CELL_SIZE}). Falls noch
+     * keine Kartendaten vorliegen (frisch gegründete Stadt), wird einfach nichts gezeichnet.
      */
-    private void renderTerrain(View mapArea, DashboardPayload payload) {
-        int centerX = mapArea.getWidth() / 2;
-        int centerY = mapArea.getHeight() / 2;
-        int step = MAP_CELL_SIZE + MAP_CELL_GAP;
+    private void renderTerrain(View mapArea, BuildingTownHall.View townHall) {
+        BlockPos townHallPos = townHall.getID();
+        ITownHallView.MapEntry best = null;
+        int bestScale = Integer.MAX_VALUE;
 
-        for (TerrainTileInfo tile : payload.terrainTiles()) {
-            int cellX = centerX + tile.dx() * step - MAP_CELL_SIZE / 2;
-            int cellY = centerY + tile.dz() * step - MAP_CELL_SIZE / 2;
-            int red = (tile.color() >> 16) & 0xFF;
-            int green = (tile.color() >> 8) & 0xFF;
-            int blue = tile.color() & 0xFF;
-            addSolidRect(mapArea, cellX, cellY, MAP_CELL_SIZE, MAP_CELL_SIZE, red, green, blue, 255);
+        for (ITownHallView.MapEntry entry : townHall.getMapDataList()) {
+            MapItemSavedData mapData = entry.mapData();
+            int scale = 1 << mapData.scale;
+            int halfCoverage = MinecraftMap.MAP_CENTER * scale;
+            boolean covers = Math.abs(townHallPos.getX() - mapData.centerX) <= halfCoverage
+                    && Math.abs(townHallPos.getZ() - mapData.centerZ) <= halfCoverage;
+            if (covers && scale < bestScale) {
+                best = entry;
+                bestScale = scale;
+            }
         }
+
+        if (best == null) {
+            return;
+        }
+
+        MapItemSavedData mapData = best.mapData();
+        double pixelsPerBlock = (double) (MAP_CELL_SIZE + MAP_CELL_GAP) / 16.0;
+        int displaySize = (int) Math.round(MinecraftMap.MAP_SIZE * bestScale * pixelsPerBlock);
+
+        double screenCenterX = mapArea.getWidth() / 2.0 + (mapData.centerX - townHallPos.getX()) * pixelsPerBlock;
+        double screenCenterY = mapArea.getHeight() / 2.0 + (mapData.centerZ - townHallPos.getZ()) * pixelsPerBlock;
+
+        MinecraftMap terrain = new MinecraftMap();
+        terrain.setPosition((int) Math.round(screenCenterX - displaySize / 2.0), (int) Math.round(screenCenterY - displaySize / 2.0));
+        terrain.setSize(displaySize, displaySize);
+        terrain.setMapData(best.mapId(), mapData);
+        mapArea.addChild(terrain);
     }
 
     private void addSolidRect(View parent, int x, int y, int width, int height, int red, int green, int blue, int alpha) {
