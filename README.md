@@ -120,8 +120,9 @@ Umgesetzt:
 Noch **nicht** umgesetzt: Insolvenz/Expansion von Unternehmen, Sparen/Konsum der Bürger, ein
 eigenständiges Zufriedenheitssystem. Weitere Land-Value-Faktoren (Parks, Straßen, Industrie,
 Verschmutzung, Lärm, Kriminalität) und die Steuerwirkung auf Zufriedenheit/Einwanderung kommen
-erst mit den jeweiligen Systemen. Das Rathaus-Dashboard ist bewusst ein einzelner Snapshot-Screen
-ohne Tabs/Live-Aktualisierung/Interaktion — eine spätere Verfeinerung ohne neue CLAUDE.md-Anforderung.
+erst mit den jeweiligen Systemen. `/urbanexpansion city infrastructure info` ist bewusst noch ein
+reiner Befehl geblieben (keine UI-Umsetzung, siehe UX-Review oben) — geplant als Hover-Tooltip auf
+der Grundstückskarte statt einer eigenen Seite.
 
 **Bekannte Einschränkung:** Kolonien, die vor der Installation von Urban Expansion gegründet
 wurden, bekommen (noch) keine `City` nachträglich zugeordnet (kein Backfill).
