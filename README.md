@@ -110,12 +110,13 @@ Umgesetzt:
   noch nachzujustieren. Grundstückskarte und Budget sind inzwischen interaktiv, siehe unten.
 - **Grundstückskarte mit echtem Gelände**: Die Karte im Dashboard zeigt jetzt echtes Gelände als
   Hintergrund statt nur einer leeren Fläche — Nutzer-Feedback ("sieht man, was man kauft").
-  `WindowDashboardPage#renderTerrain` nutzt `ITownHallView#getMapDataList()`, das Rathaus hält
-  bereits echte, vom Spiel selbst befüllte Kartenkacheln synchron (dieselben Daten, die
-  MineColonies' eigene `WindowColonyMap` anzeigt) — kein eigenes Gelände-Sampling nötig. Wählt die
-  feinste verfügbare Kachel, die die Rathausposition abdeckt, und skaliert sie so, dass 1 Chunk
-  exakt einer Rasterzelle entspricht. Falls für eine frisch gegründete Stadt noch keine
-  Kartendaten vorliegen, bleibt der Hintergrund einfach leer (kein Fehler).
+  `DashboardCommand` tastet serverseitig pro Chunk (Radius `TERRAIN_RADIUS_CHUNKS`) den
+  Oberflächenblock am Chunk-Mittelpunkt ab und liest dessen `MapColor` — dieselbe Farbeinstufung,
+  die Vanilla-Kartenitems nutzen. **Nicht** über `ITownHallView#getMapDataList()`: das liefert nur
+  vom Spieler ins Rathaus gelegte, bereits vollständig erkundete Vanilla-Kartenitems (live getestet
+  leer für eine frisch gegründete Stadt) — kein automatisch synchronisiertes Koloniegelände, wie
+  ursprünglich angenommen. `WindowDashboardPage#renderTerrain` zeichnet die gesendeten
+  `TerrainTileInfo`-Farben als Kacheln, eine pro Chunk.
 
 Noch **nicht** umgesetzt: Insolvenz/Expansion von Unternehmen, Sparen/Konsum der Bürger, ein
 eigenständiges Zufriedenheitssystem. Weitere Land-Value-Faktoren (Parks, Straßen, Industrie,
