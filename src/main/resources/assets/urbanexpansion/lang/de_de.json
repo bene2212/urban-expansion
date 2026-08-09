@@ -75,10 +75,6 @@
   "urbanexpansion.infrastructure.info.status": "Straße: %s, Wasser: %s, Strom: %s, Effizienz: %s%%",
   "urbanexpansion.infrastructure.info.unclaimed": "Dieser Chunk gehört keiner Stadt.",
 
-  "urbanexpansion.citizens.info": "Bürger: %s (%s beschäftigt), Gesamtvermögen: %s Münzen.",
-
-  "urbanexpansion.citizens.businesses.info": "Unternehmen: %s, Gesamteinnahmen: %s Münzen, Gesamtgewinn: %s Münzen.",
-
   "urbanexpansion.ui.dashboard.title": "Rathaus – %s",
   "urbanexpansion.ui.dashboard.budget": "Budget",
   "urbanexpansion.ui.dashboard.budget.treasury": "Stadtkasse: %s Münzen",

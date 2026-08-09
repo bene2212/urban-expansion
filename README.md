@@ -80,8 +80,9 @@ Umgesetzt:
   Stadtkasse** ausgezahlt (`WageManager`, über `EconomyManager.withdraw` → `CitizenEconomyManager
   .deposit`) — das schließt den Wirtschaftskreislauf zwischen Stadt- und Bürgerebene, statt
   Bürgereinkommen aus dem Nichts entstehen zu lassen. Ausgaben der Bürger haben noch keine Quelle
-  (Konsum kommt laut CLAUDE.md "später"). `/urbanexpansion city citizens info` zeigt Bürgeranzahl,
-  Beschäftigtenzahl und Gesamtvermögen.
+  (Konsum kommt laut CLAUDE.md "später"). Bürgeranzahl und Beschäftigtenzahl zeigt die
+  Statistik-Sektion des Rathaus-Dashboards (der frühere `/urbanexpansion city citizens info`-Befehl
+  wurde entfernt, da redundant zur UI).
 - **Unternehmen**: Ein besetztes MineColonies-Arbeitsgebäude (mindestens ein zugewiesener
   Mitarbeiter) ist ein `Business` mit eigenen Einnahmen und Gewinn. `BusinessCycleManager` lässt es
   periodisch (`config: citizens.businessRevenueIntervalTicks`) Einnahmen proportional zum
@@ -89,8 +90,9 @@ Umgesetzt:
   des Standorts — verwirklicht CLAUDE.mds Vision "Straßen → höhere Effizienz → mehr Produktion". Ein
   konfigurierbarer Anteil (`citizens.employeeWageShare`) geht als Bonuslohn **aus den eigenen
   Einnahmen des Unternehmens** an die Mitarbeiter (zusätzlich zum städtisch finanzierten Grundlohn
-  aus Phase 9), der Rest bleibt als Gewinn im Unternehmen. `/urbanexpansion city businesses info`
-  zeigt Anzahl, Gesamteinnahmen und Gesamtgewinn.
+  aus Phase 9), der Rest bleibt als Gewinn im Unternehmen. Anzahl und Gesamtgewinn zeigt ebenfalls
+  die Statistik-Sektion des Rathaus-Dashboards (der frühere `/urbanexpansion city businesses
+  info`-Befehl wurde aus demselben Grund entfernt).
 - **Stadtverwaltung**: Erstmals echte Client-Server-Vernetzung (neues `network`-Modul) und eine
   echte, ins MineColonies-Rathausfenster integrierte Dashboard-Seite (neues `ui`-Modul) statt eines
   separaten Popup-Menüs. `/urbanexpansion city dashboard` bzw. ein Klick auf die zusätzliche 8.

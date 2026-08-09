@@ -75,10 +75,6 @@
   "urbanexpansion.infrastructure.info.status": "Road: %s, Water: %s, Power: %s, Efficiency: %s%%",
   "urbanexpansion.infrastructure.info.unclaimed": "This chunk does not belong to any city.",
 
-  "urbanexpansion.citizens.info": "Citizens: %s (%s employed), total wealth: %s coins.",
-
-  "urbanexpansion.citizens.businesses.info": "Businesses: %s, total revenue: %s coins, total profit: %s coins.",
-
   "urbanexpansion.ui.dashboard.title": "Town Hall – %s",
   "urbanexpansion.ui.dashboard.budget": "Budget",
   "urbanexpansion.ui.dashboard.budget.treasury": "Treasury: %s coins",
