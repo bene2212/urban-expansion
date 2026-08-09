@@ -91,5 +91,7 @@
   "urbanexpansion.ui.dashboard.chart": "Chart: Income vs. Expenses",
   "urbanexpansion.ui.dashboard.map": "Land Map",
   "urbanexpansion.ui.dashboard.map.buy": "Buy for %s coins",
+  "urbanexpansion.ui.dashboard.loan.take": "Take Loan",
+  "urbanexpansion.ui.dashboard.loan.repay": "Repay",
   "urbanexpansion.ui.dashboard.button": "City Dashboard"
 }

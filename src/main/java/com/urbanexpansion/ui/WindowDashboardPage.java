@@ -4,6 +4,8 @@ import com.ldtteam.blockui.PaneBuilders;
 import com.ldtteam.blockui.controls.ButtonImage;
 import com.ldtteam.blockui.controls.Gradient;
 import com.ldtteam.blockui.controls.Text;
+import com.ldtteam.blockui.controls.TextField;
+import com.ldtteam.blockui.controls.TextFieldVanilla;
 import com.ldtteam.blockui.views.View;
 import com.minecolonies.core.client.gui.AbstractBuildingWindow;
 import com.minecolonies.core.client.gui.townhall.WindowAlliancePage;
@@ -19,6 +21,8 @@ import com.urbanexpansion.network.DashboardPayload;
 import com.urbanexpansion.network.PlotInfo;
 import com.urbanexpansion.network.PurchasableChunkInfo;
 import com.urbanexpansion.network.RequestLandPurchasePayload;
+import com.urbanexpansion.network.RequestRepayLoanPayload;
+import com.urbanexpansion.network.RequestTakeLoanPayload;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -81,6 +85,30 @@ public class WindowDashboardPage extends AbstractBuildingWindow<BuildingTownHall
 
         renderChart(findPaneOfTypeByID("chartArea", View.class), payload);
         renderMap(findPaneOfTypeByID("mapArea", View.class), payload);
+        wireLoanControls();
+    }
+
+    /**
+     * Verdrahtet "Kredit aufnehmen"/"Kredit zurückzahlen" mit dem Betragsfeld daneben — direkte
+     * Umsetzung des Design-Reviews: Kreditaktionen sollen aus dem Dashboard heraus möglich sein,
+     * nicht nur über {@code /urbanexpansion city loan take|repay}.
+     */
+    private void wireLoanControls() {
+        TextFieldVanilla amountField = findPaneOfTypeByID("loanAmount", TextFieldVanilla.class);
+        amountField.setFilter(new DigitsOnlyFilter());
+
+        findPaneOfTypeByID("takeLoanButton", ButtonImage.class).setHandler(ignored ->
+                PacketDistributor.sendToServer(new RequestTakeLoanPayload(parseAmount(amountField.getText()))));
+        findPaneOfTypeByID("repayLoanButton", ButtonImage.class).setHandler(ignored ->
+                PacketDistributor.sendToServer(new RequestRepayLoanPayload(parseAmount(amountField.getText()))));
+    }
+
+    private static long parseAmount(String text) {
+        try {
+            return Long.parseLong(text);
+        } catch (NumberFormatException e) {
+            return 0L;
+        }
     }
 
     @Override
@@ -146,5 +174,27 @@ public class WindowDashboardPage extends AbstractBuildingWindow<BuildingTownHall
         rect.setGradientStart(red, green, blue, alpha);
         rect.setGradientEnd(red, green, blue, alpha);
         parent.addChild(rect);
+    }
+
+    /**
+     * Lässt im Betragsfeld nur Ziffern zu — Muster laut BlockUI selbst so vorgesehen (siehe
+     * Doc-Kommentar über {@code TextFieldVanilla}s eigenem {@code FilterVanilla}).
+     */
+    private static final class DigitsOnlyFilter implements TextField.Filter {
+        @Override
+        public String filter(String s) {
+            StringBuilder sb = new StringBuilder(s.length());
+            for (char c : s.toCharArray()) {
+                if (isAllowedCharacter(c)) {
+                    sb.append(c);
+                }
+            }
+            return sb.toString();
+        }
+
+        @Override
+        public boolean isAllowedCharacter(char c) {
+            return Character.isDigit(c);
+        }
     }
 }

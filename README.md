@@ -51,11 +51,12 @@ Umgesetzt:
   Bürgerkonten/Unternehmen gibt es noch nicht (Phasen 9/10), Bürgeranzahl und Gebäude-Level dienen
   bis dahin als Bemessungsgrundlage. Bucht über `EconomyManager.deposit`, postet zusätzlich
   `TaxesCollectedEvent` mit der Aufschlüsselung nach Steuerart.
-- **Bank**: Neues `finance`-Modul. `/urbanexpansion city loan take <amount>` nimmt einen Kredit auf
-  (max. `finance.maxLoanAmount`, nur ein aktiver Kredit pro Stadt), `... loan repay <amount>` zahlt
-  zurück (Überzahlung wird still auf die Restschuld gekappt), `... loan info` zeigt die Restschuld
-  ("Stadtkonto"). Zinsen (`finance.interestRate`) laufen automatisch periodisch
-  (`finance.interestIntervalTicks`) als Zinseszins auf, bis zurückgezahlt wird — keine
+- **Bank**: Neues `finance`-Modul. Kredite werden direkt im Budget-Bereich des Rathaus-Dashboards
+  aufgenommen/zurückgezahlt (Betragsfeld + zwei Buttons, `RequestTakeLoanPayload`/
+  `RequestRepayLoanPayload`), max. `finance.maxLoanAmount`, nur ein aktiver Kredit pro Stadt,
+  Überzahlung wird still auf die Restschuld gekappt. `/urbanexpansion city loan take|repay|info`
+  bleiben als Chat-Befehl-Alternative bestehen. Zinsen (`finance.interestRate`) laufen automatisch
+  periodisch (`finance.interestIntervalTicks`) als Zinseszins auf, bis zurückgezahlt wird — keine
   automatischen Raten, die Stadt entscheidet selbst, wann sie tilgt. Aus- und Rückzahlung laufen
   über `EconomyManager.deposit`/`withdraw` (Phase 4), nicht über einen eigenen Kassenzugriff.
 - **Infrastruktur**: Neues `infrastructure`-Modul, ohne sichtbare Kabel/Rohre. `/urbanexpansion

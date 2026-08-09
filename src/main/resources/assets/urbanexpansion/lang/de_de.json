@@ -91,5 +91,7 @@
   "urbanexpansion.ui.dashboard.chart": "Diagramm: Einnahmen vs. Ausgaben",
   "urbanexpansion.ui.dashboard.map": "Grundstückskarte",
   "urbanexpansion.ui.dashboard.map.buy": "Für %s Münzen kaufen",
+  "urbanexpansion.ui.dashboard.loan.take": "Aufnehmen",
+  "urbanexpansion.ui.dashboard.loan.repay": "Rückzahlen",
   "urbanexpansion.ui.dashboard.button": "Stadtverwaltung"
 }

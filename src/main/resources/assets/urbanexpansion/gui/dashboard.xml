@@ -10,6 +10,10 @@
     <text id="expenses" pos="100 69" size="160 11" color="black"/>
     <text id="loan" pos="100 80" size="160 11" color="black"/>
 
+    <input id="loanAmount" pos="100 92" size="160 14" maxlength="10"/>
+    <button id="takeLoanButton" pos="100 108" size="78 14" label="$(urbanexpansion.ui.dashboard.loan.take)"/>
+    <button id="repayLoanButton" pos="182 108" size="78 14" label="$(urbanexpansion.ui.dashboard.loan.repay)"/>
+
     <text id="statsHeader" pos="280 35" size="150 11" color="black" label="$(urbanexpansion.ui.dashboard.stats)"/>
     <!-- "citizens" ist bereits im gemeinsamen windowtownhall.xml-Layout als Tab-Icon-Button-ID
          vergeben (siehe MineColonies' Citizens-Tab) - eigene ID muss eindeutig sein, sonst findet
@@ -17,10 +21,10 @@
     <text id="dashboardCitizens" pos="280 47" size="160 11" color="black"/>
     <text id="businesses" pos="280 58" size="160 11" color="black"/>
 
-    <text id="chartHeader" pos="100 100" size="150 11" color="black" label="$(urbanexpansion.ui.dashboard.chart)"/>
-    <view id="chartArea" pos="100 114" size="150 60"/>
+    <text id="chartHeader" pos="100 128" size="150 11" color="black" label="$(urbanexpansion.ui.dashboard.chart)"/>
+    <view id="chartArea" pos="100 142" size="150 60"/>
 
-    <text id="mapHeader" pos="280 100" size="150 11" color="black" label="$(urbanexpansion.ui.dashboard.map)"/>
-    <view id="mapArea" pos="280 114" size="140 100"/>
+    <text id="mapHeader" pos="280 128" size="150 11" color="black" label="$(urbanexpansion.ui.dashboard.map)"/>
+    <view id="mapArea" pos="280 142" size="140 95"/>
 
 </window>
