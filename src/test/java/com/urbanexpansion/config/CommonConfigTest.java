@@ -83,4 +83,13 @@ class CommonConfigTest {
         assertEquals(0.5, CommonConfig.CITIZENS.employeeWageShare.getDefault());
         assertEquals(24000, CommonConfig.CITIZENS.businessRevenueIntervalTicks.getDefault());
     }
+
+    @Test
+    void happinessDefaultsArePositive() {
+        assertEquals(1.0, CommonConfig.HAPPINESS.landValueInfluence.getDefault());
+        assertEquals(1.0, CommonConfig.HAPPINESS.taxInfluence.getDefault());
+        assertEquals(0.2, CommonConfig.HAPPINESS.referenceMaxTaxRate.getDefault());
+        assertEquals(2.0, CommonConfig.HAPPINESS.modifierWeight.getDefault());
+        assertEquals(24000, CommonConfig.HAPPINESS.updateIntervalTicks.getDefault());
+    }
 }

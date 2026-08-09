@@ -3,6 +3,7 @@ package com.urbanexpansion;
 import com.mojang.logging.LogUtils;
 import com.urbanexpansion.citizens.BusinessCycleManager;
 import com.urbanexpansion.citizens.CitizenLifecycleListener;
+import com.urbanexpansion.citizens.HappinessManager;
 import com.urbanexpansion.citizens.WageManager;
 import com.urbanexpansion.city.ColonyLifecycleListener;
 import com.urbanexpansion.config.CommonConfig;
@@ -50,6 +51,7 @@ public class UrbanExpansionMod {
         NeoForge.EVENT_BUS.addListener(InfrastructureCommand::register);
         NeoForge.EVENT_BUS.addListener(WageManager::onServerTick);
         NeoForge.EVENT_BUS.addListener(BusinessCycleManager::onServerTick);
+        NeoForge.EVENT_BUS.addListener(HappinessManager::onServerTick);
         NeoForge.EVENT_BUS.addListener(DashboardCommand::register);
     }
 

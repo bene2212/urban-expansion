@@ -41,6 +41,12 @@
   "urbanexpansion.configuration.revenuePerBuildingLevel": "Business Revenue per Building Level",
   "urbanexpansion.configuration.employeeWageShare": "Employee Wage Share",
   "urbanexpansion.configuration.businessRevenueIntervalTicks": "Business Revenue Interval (Ticks)",
+  "urbanexpansion.configuration.happiness": "Happiness",
+  "urbanexpansion.configuration.landValueInfluence": "Land Value Influence",
+  "urbanexpansion.configuration.taxInfluence": "Tax Influence",
+  "urbanexpansion.configuration.referenceMaxTaxRate": "Reference Max Tax Rate",
+  "urbanexpansion.configuration.modifierWeight": "Modifier Weight",
+  "urbanexpansion.configuration.updateIntervalTicks": "Update Interval (Ticks)",
 
   "urbanexpansion.generic.yes": "yes",
   "urbanexpansion.generic.no": "no",

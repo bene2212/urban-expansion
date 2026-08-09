@@ -69,10 +69,21 @@ Umgesetzt:
   Zufriedenheit eine Effizienz von 0–100 % pro Gebäude-Standort, additiv nach CLAUDE.mds Beispiel
   (100 % → kein Strom → 75 % → keine Straße → 55 %, `config: efficiency.roadPenalty`/
   `.waterPenalty`/`.powerPenalty`/`.maxHappinessPenalty`). Gebäude werden nie deaktiviert, nur die
-  Effizienz sinkt. Ein eigenes Zufriedenheitssystem existiert noch nicht — bis dahin dient die
-  durchschnittliche MineColonies-Bürger-Happiness als Bemessungsgrundlage (wie schon Bürgeranzahl/
-  Gebäude-Level für Steuern in Phase 5). `/urbanexpansion city infrastructure info` zeigt die
-  Effizienz jetzt mit an.
+  Effizienz sinkt. Liest die durchschnittliche MineColonies-Bürger-Happiness — die jetzt durch das
+  eigene Zufriedenheitssystem (siehe unten) tatsächlich beeinflusst wird, statt nur roh
+  durchgereicht zu werden. `/urbanexpansion city infrastructure info` zeigt die Effizienz mit an.
+- **Zufriedenheit**: Neuer `HappinessManager` (`citizens`-Modul) speist periodisch
+  (`config: happiness.updateIntervalTicks`) Land Value und Steuerlast als eigenen
+  MineColonies-Happiness-Modifier ein (`ICitizenData#getCitizenHappinessHandler()#addModifier`,
+  MineColonies' eigene Erweiterungsstelle für genau diesen Zweck — kein paralleles, eigenes
+  Zufriedenheitsmodell). Durchschnittlicher Land Value der Stadtgrundstücke relativ zum maximal
+  möglichen Score und der Grundsteuersatz relativ zu `config: happiness.referenceMaxTaxRate`
+  ergeben über `HappinessCalculator.factor` einen Faktor zwischen 0.5 und 1.5 (`config:
+  happiness.landValueInfluence`/`.taxInfluence`/`.modifierWeight`), gewichtet gegenüber
+  MineColonies' eigenen Modifiern. Wirkt sich automatisch auf die Effizienzberechnung aus (liest
+  ohnehin die volle MineColonies-Happiness) und auf MineColonies' eigenes, happiness-abhängiges
+  Bevölkerungswachstum — verwirklicht CLAUDE.mds "Land Value beeinflusst: ... Zufriedenheit,
+  Einwanderung" ohne eine eigene Einwanderungsmechanik zu bauen.
 - **Bürgerwirtschaft**: Neues `citizens`-Modul. Jeder MineColonies-Bürger bekommt bei Zugang zur
   Kolonie (`CitizenAddedModEvent`) eine eigene Geldbörse (`Citizen`: Guthaben/Vermögen, Einkommen,
   Ausgaben), entfernt beim Ausscheiden. Beschäftigte Bürger (`getJob() != null`) bekommen
@@ -110,12 +121,11 @@ Umgesetzt:
   MineColonies-Grafik eine bestehende Textur wiederverwendet (wie MineColonies selbst es für
   Settings tut) — optisch ggf. noch nachzujustieren.
 
-Noch **nicht** umgesetzt: Insolvenz/Expansion von Unternehmen, Sparen/Konsum der Bürger, ein
-eigenständiges Zufriedenheitssystem. Weitere Land-Value-Faktoren (Parks, Straßen, Industrie,
-Verschmutzung, Lärm, Kriminalität) und die Steuerwirkung auf Zufriedenheit/Einwanderung kommen
-erst mit den jeweiligen Systemen. `/urbanexpansion city infrastructure info` ist bewusst noch ein
-reiner Befehl geblieben (keine UI-Umsetzung, siehe UX-Review oben) — geplant als Hover-Tooltip auf
-der Grundstückskarte statt einer eigenen Seite.
+Noch **nicht** umgesetzt: Insolvenz/Expansion von Unternehmen, Sparen/Konsum der Bürger. Weitere
+Land-Value-Faktoren (Parks, Straßen, Industrie, Verschmutzung, Lärm, Kriminalität) kommen erst mit
+den jeweiligen Systemen. `/urbanexpansion city infrastructure info` ist bewusst noch ein reiner
+Befehl geblieben (keine UI-Umsetzung, siehe UX-Review oben) — geplant als Hover-Tooltip auf der
+Grundstückskarte statt einer eigenen Seite.
 
 **Bekannte Einschränkung:** Kolonien, die vor der Installation von Urban Expansion gegründet
 wurden, bekommen (noch) keine `City` nachträglich zugeordnet (kein Backfill).

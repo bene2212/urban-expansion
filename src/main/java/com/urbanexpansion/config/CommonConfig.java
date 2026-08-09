@@ -27,6 +27,7 @@ public final class CommonConfig {
     public static final InfrastructureConfig INFRASTRUCTURE;
     public static final EfficiencyConfig EFFICIENCY;
     public static final CitizensConfig CITIZENS;
+    public static final HappinessConfig HAPPINESS;
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -39,6 +40,7 @@ public final class CommonConfig {
         INFRASTRUCTURE = new InfrastructureConfig(builder);
         EFFICIENCY = new EfficiencyConfig(builder);
         CITIZENS = new CitizensConfig(builder);
+        HAPPINESS = new HappinessConfig(builder);
         SPEC = builder.build();
     }
 
@@ -305,6 +307,46 @@ public final class CommonConfig {
             businessRevenueIntervalTicks = builder
                     .comment("Wie oft (in Ticks) Unternehmen Einnahmen generieren. 24000 Ticks entsprechen einem Minecraft-Tag.")
                     .defineInRange("businessRevenueIntervalTicks", 24000, 200, Integer.MAX_VALUE);
+
+            builder.pop();
+        }
+    }
+
+    /**
+     * Einstellungen zum Zufriedenheitssystem: Land Value und Steuern wirken sich über einen
+     * eigenen MineColonies-Happiness-Modifier auf die Bürgerzufriedenheit aus (siehe
+     * {@code com.urbanexpansion.citizens.HappinessManager}), was wiederum in die bestehende
+     * Effizienzberechnung (Phase 8) und MineColonies' eigenes Bevölkerungswachstum einfließt.
+     */
+    public static final class HappinessConfig {
+        public final ModConfigSpec.DoubleValue landValueInfluence;
+        public final ModConfigSpec.DoubleValue taxInfluence;
+        public final ModConfigSpec.DoubleValue referenceMaxTaxRate;
+        public final ModConfigSpec.DoubleValue modifierWeight;
+        public final ModConfigSpec.IntValue updateIntervalTicks;
+
+        HappinessConfig(ModConfigSpec.Builder builder) {
+            builder.comment("Einstellungen zum Zufriedenheitssystem").push("happiness");
+
+            landValueInfluence = builder
+                    .comment("Relatives Gewicht des durchschnittlichen Land Value der Stadt am Zufriedenheitsfaktor.")
+                    .defineInRange("landValueInfluence", 1.0, 0.0, 10.0);
+
+            taxInfluence = builder
+                    .comment("Relatives Gewicht der Steuerlast am Zufriedenheitsfaktor.")
+                    .defineInRange("taxInfluence", 1.0, 0.0, 10.0);
+
+            referenceMaxTaxRate = builder
+                    .comment("Grundsteuersatz, ab dem die Steuerwirkung auf die Zufriedenheit voll durchschlägt.")
+                    .defineInRange("referenceMaxTaxRate", 0.2, 0.0001, 1.0);
+
+            modifierWeight = builder
+                    .comment("Gewicht unseres Zufriedenheitsfaktors gegenüber MineColonies' eigenen Modifiern (deren Werte liegen etwa zwischen 1.0 und 4.0).")
+                    .defineInRange("modifierWeight", 2.0, 0.0, 10.0);
+
+            updateIntervalTicks = builder
+                    .comment("Wie oft (in Ticks) der Zufriedenheitsfaktor neu berechnet wird. 24000 Ticks entsprechen einem Minecraft-Tag.")
+                    .defineInRange("updateIntervalTicks", 24000, 200, Integer.MAX_VALUE);
 
             builder.pop();
         }

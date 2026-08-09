@@ -41,6 +41,12 @@
   "urbanexpansion.configuration.revenuePerBuildingLevel": "Unternehmenseinnahmen pro Gebäude-Level",
   "urbanexpansion.configuration.employeeWageShare": "Mitarbeiter-Lohnanteil",
   "urbanexpansion.configuration.businessRevenueIntervalTicks": "Unternehmens-Einnahmen-Intervall (Ticks)",
+  "urbanexpansion.configuration.happiness": "Zufriedenheit",
+  "urbanexpansion.configuration.landValueInfluence": "Land-Value-Einfluss",
+  "urbanexpansion.configuration.taxInfluence": "Steuer-Einfluss",
+  "urbanexpansion.configuration.referenceMaxTaxRate": "Referenz-Höchststeuersatz",
+  "urbanexpansion.configuration.modifierWeight": "Modifier-Gewicht",
+  "urbanexpansion.configuration.updateIntervalTicks": "Aktualisierungs-Intervall (Ticks)",
 
   "urbanexpansion.generic.yes": "ja",
   "urbanexpansion.generic.no": "nein",
