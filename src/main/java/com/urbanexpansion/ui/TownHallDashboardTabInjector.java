@@ -68,7 +68,10 @@ public final class TownHallDashboardTabInjector {
         tabButton.setSize(ICON_SIZE, ICON_SIZE);
         tabButton.setTextures(new WidgetSprites(ICON_TEXTURE, ICON_TEXTURE, ICON_TEXTURE, ICON_TEXTURE));
         tabButton.setHandler(ignored -> PacketDistributor.sendToServer(RequestDashboardPayload.INSTANCE));
-        PaneBuilders.singleLineTooltip(Component.translatable("urbanexpansion.ui.dashboard.button"), tabButton);
         boScreen.getWindow().addChild(tabButton);
+        // Tooltip muss NACH addChild gebaut werden: PaneBuilders.singleLineTooltip liest
+        // pane.getWindow(), das erst durch addChild (View#postAddChild) gesetzt wird - vorher
+        // crasht es mit "Hover pane does not have parent window specified" (live verifiziert).
+        PaneBuilders.singleLineTooltip(Component.translatable("urbanexpansion.ui.dashboard.button"), tabButton);
     }
 }
