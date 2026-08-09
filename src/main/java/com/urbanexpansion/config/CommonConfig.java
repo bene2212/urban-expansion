@@ -78,8 +78,8 @@ public final class CommonConfig {
 
             startAreaRadiusChunks = builder
                     .comment("Radius (in Chunks) des kostenlosen Startgebiets um das Rathaus. " +
-                            "1 ergibt ein 3x3-Chunk-Gebiet.")
-                    .defineInRange("startAreaRadiusChunks", 1, 0, 16);
+                            "2 ergibt ein 5x5-Chunk-Gebiet.")
+                    .defineInRange("startAreaRadiusChunks", 2, 0, 16);
 
             builder.pop();
         }

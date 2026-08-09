@@ -23,9 +23,9 @@ class CommonConfigTest {
     }
 
     @Test
-    void cityDefaultsMatchStartAreaOf3x3Chunks() {
+    void cityDefaultsMatchStartAreaOf5x5Chunks() {
         assertEquals(500L, CommonConfig.CITY.startingCapital.getDefault());
-        assertEquals(1, CommonConfig.CITY.startAreaRadiusChunks.getDefault());
+        assertEquals(2, CommonConfig.CITY.startAreaRadiusChunks.getDefault());
     }
 
     @Test

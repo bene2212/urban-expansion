@@ -21,7 +21,7 @@ Umgesetzt:
   `ldtteam.jfrog.io`; siehe `neoforge.mods.toml` für die Runtime-Modabhängigkeit)
 - **Stadtgründung**: Beim Platzieren eines MineColonies-Rathauses (`ColonyCreatedModEvent`)
   entsteht automatisch eine `City` mit Name, Stadtkasse/Startkapital (`config: city.startingCapital`)
-  und einem konfigurierbaren Startgebiet (`config: city.startAreaRadiusChunks`, Default 3×3 Chunks).
+  und einem konfigurierbaren Startgebiet (`config: city.startAreaRadiusChunks`, Default 5×5 Chunks).
   Persistiert über `CitySavedData`/`CityManager`. Der Gründer bekommt eine Chat-Bestätigung.
 - **Grundstückssystem**: Chunks gehören Städten (`LandPlot`/`LandSavedData`/`LandManager`), müssen an
   ein bestehendes Grundstück angrenzen (Limit `config: land.maxChunksPerCity`). Der normale Weg ist
