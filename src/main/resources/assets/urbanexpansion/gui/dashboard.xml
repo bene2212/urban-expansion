@@ -1,0 +1,23 @@
+<window size="524 243">
+
+    <layout source="minecolonies:gui/townhall/windowtownhall.xml"/>
+
+    <text id="dashboardTitle" pos="100 15" size="300 11" color="black"/>
+
+    <text id="budgetHeader" pos="100 35" size="150 11" color="black" label="$(urbanexpansion.ui.dashboard.budget)"/>
+    <text id="treasury" pos="100 47" size="160 11" color="black"/>
+    <text id="income" pos="100 58" size="160 11" color="black"/>
+    <text id="expenses" pos="100 69" size="160 11" color="black"/>
+    <text id="loan" pos="100 80" size="160 11" color="black"/>
+
+    <text id="statsHeader" pos="280 35" size="150 11" color="black" label="$(urbanexpansion.ui.dashboard.stats)"/>
+    <text id="citizens" pos="280 47" size="160 11" color="black"/>
+    <text id="businesses" pos="280 58" size="160 11" color="black"/>
+
+    <text id="chartHeader" pos="100 100" size="150 11" color="black" label="$(urbanexpansion.ui.dashboard.chart)"/>
+    <view id="chartArea" pos="100 114" size="150 60"/>
+
+    <text id="mapHeader" pos="280 100" size="150 11" color="black" label="$(urbanexpansion.ui.dashboard.map)"/>
+    <view id="mapArea" pos="280 114" size="140 100"/>
+
+</window>

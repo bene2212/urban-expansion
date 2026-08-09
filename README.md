@@ -86,19 +86,22 @@ Umgesetzt:
   Einnahmen des Unternehmens** an die Mitarbeiter (zusätzlich zum städtisch finanzierten Grundlohn
   aus Phase 9), der Rest bleibt als Gewinn im Unternehmen. `/urbanexpansion city businesses info`
   zeigt Anzahl, Gesamteinnahmen und Gesamtgewinn.
-- **Stadtverwaltung**: Erstmals echte Client-Server-Vernetzung (neues `network`-Modul) und ein
-  Rathaus-Bildschirm (neues `ui`-Modul). `/urbanexpansion city dashboard` sammelt serverseitig
-  einen Snapshot der eigenen Stadt aus allen bisherigen Modulen (`city`, `land`, `finance`,
-  `citizens`) und sendet ihn als ein `DashboardPayload` an den Spieler; der Client öffnet daraufhin
-  den `CityDashboardScreen` mit den von CLAUDE.md geforderten Bereichen: Budget (Kasse,
+- **Stadtverwaltung**: Erstmals echte Client-Server-Vernetzung (neues `network`-Modul) und eine
+  echte, ins MineColonies-Rathausfenster integrierte Dashboard-Seite (neues `ui`-Modul) statt eines
+  separaten Popup-Menüs. `/urbanexpansion city dashboard` bzw. ein Klick auf die zusätzliche 8.
+  Lesezeichen-Leiste im Rathausfenster (`TownHallDashboardTabInjector`, per `ScreenEvent.Init.Post`
+  auf jeder der 7 bestehenden Tab-Seiten eingehängt) sammeln serverseitig einen Snapshot der
+  eigenen Stadt aus allen bisherigen Modulen (`city`, `land`, `finance`, `citizens`) und senden ihn
+  als `DashboardPayload`. `WindowDashboardPage` bindet dasselbe gemeinsame Buch-/Lesezeichen-Layout
+  ein wie MineColonies' eigene Tabs (`minecolonies:gui/townhall/windowtownhall.xml`) und registriert
+  dieselben 7 Navigations-Buttons, sodass sie sich wie eine gleichwertige, native Rathausseite
+  anfühlt statt wie ein separates Menü — mit den von CLAUDE.md geforderten Bereichen: Budget (Kasse,
   Einnahmen/Ausgaben, offener Kredit), Statistiken (Bürger/Beschäftigte, Unternehmen/Gewinn), ein
-  einfaches Balkendiagramm Einnahmen vs. Ausgaben und eine Grundstückskarte (Raster relativ zum
-  Rathaus-Chunk). Rein anzeigend, ohne Interaktion — Aktionen laufen weiterhin über die
-  bestehenden Befehle. Zusätzlich zum Chat-Befehl gibt es einen "Stadtverwaltung"-Button direkt im
-  bestehenden MineColonies-Rathausfenster (per `ScreenEvent.Init.Post` in den BlockUI-Fensterbaum
-  eingehängt, siehe `TownHallDashboardButtonInjector`), der über einen neuen serverbound
-  `RequestDashboardPayload` denselben Snapshot anfragt — das Rathaus ist damit selbst der
-  Einstiegspunkt, wie von CLAUDE.md verlangt, ohne bestehendes MineColonies-Verhalten zu ändern.
+  einfaches Balkendiagramm Einnahmen vs. Ausgaben (BlockUI-`Gradient`-Panes) und eine
+  Grundstückskarte (Raster relativ zum Rathaus-Chunk). Rein anzeigend, ohne Interaktion — Aktionen
+  laufen weiterhin über die bestehenden Befehle. Die 8. Lesezeichen-Leiste nutzt mangels freier
+  MineColonies-Grafik eine bestehende Textur wiederverwendet (wie MineColonies selbst es für
+  Settings tut) — optisch ggf. noch nachzujustieren.
 
 Noch **nicht** umgesetzt: Insolvenz/Expansion von Unternehmen, Sparen/Konsum der Bürger, ein
 eigenständiges Zufriedenheitssystem. Weitere Land-Value-Faktoren (Parks, Straßen, Industrie,
