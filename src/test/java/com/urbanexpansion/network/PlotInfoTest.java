@@ -10,7 +10,7 @@ class PlotInfoTest {
 
     @Test
     void roundTripsThroughStreamCodec() {
-        PlotInfo original = new PlotInfo(-3, 7);
+        PlotInfo original = new PlotInfo(-3, 7, true, 125L);
         ByteBuf buffer = Unpooled.buffer();
 
         PlotInfo.STREAM_CODEC.encode(buffer, original);

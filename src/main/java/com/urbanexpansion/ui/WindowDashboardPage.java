@@ -1,6 +1,5 @@
 package com.urbanexpansion.ui;
 
-import com.ldtteam.blockui.PaneBuilders;
 import com.ldtteam.blockui.controls.ButtonImage;
 import com.ldtteam.blockui.controls.Gradient;
 import com.ldtteam.blockui.controls.Text;
@@ -18,9 +17,6 @@ import com.minecolonies.core.client.gui.townhall.WindowStatsPage;
 import com.minecolonies.core.colony.buildings.workerbuildings.BuildingTownHall;
 import com.urbanexpansion.UrbanExpansionMod;
 import com.urbanexpansion.network.DashboardPayload;
-import com.urbanexpansion.network.PlotInfo;
-import com.urbanexpansion.network.PurchasablePlotInfo;
-import com.urbanexpansion.network.RequestLandPurchasePayload;
 import com.urbanexpansion.network.RequestRepayLoanPayload;
 import com.urbanexpansion.network.RequestTakeLoanPayload;
 import net.minecraft.network.chat.Component;
@@ -34,7 +30,9 @@ import static com.minecolonies.api.util.constant.WindowConstants.*;
  * {@code assets/urbanexpansion/gui/dashboard.xml} dasselbe gemeinsame Buch-/Lesezeichen-Layout ein
  * wie MineColonies' eigene Rathausseiten ({@code minecolonies:gui/townhall/windowtownhall.xml}),
  * damit sich das Dashboard wie eine echte Seite desselben Buchs anfühlt statt wie ein separates
- * Popup-Menü.
+ * Popup-Menü. Zeigt Kasse/Statistiken/Diagramm/Kreditbedienung — die Grundstückskarte lebt seit
+ * der Einführung eines eigenen "Grundstücke"-Reiters (siehe {@link WindowPlotsPage}) nicht mehr
+ * hier.
  *
  * <p>Erbt bewusst NICHT von {@code AbstractWindowTownHall} (dessen Konstruktor feste Panes wie
  * {@code actions0}/{@code actions1} erwartet, die für eine neue Tab-ID nicht existieren), sondern
@@ -47,13 +45,13 @@ import static com.minecolonies.api.util.constant.WindowConstants.*;
  * mit einbindet, aber NICHT deren Klick-Verhalten (das steckt in
  * {@code AbstractWindowTownHall}s Konstruktor, den diese Klasse bewusst nicht erbt), registriert
  * dieser Konstruktor dieselben 7 Buttons selbst — sonst wären sie von unserer Seite aus tote
- * Deko und der Spieler könnte nicht mehr zurück zu den MineColonies-Tabs navigieren.</p>
+ * Deko und der Spieler könnte nicht mehr zurück zu den MineColonies-Tabs navigieren. Fügt sich
+ * zusätzlich selbst das Grundstücke-Lesezeichen hinzu (siehe {@link CustomTownHallTabs}), da diese
+ * Seite keine {@code AbstractWindowTownHall} ist und es sonst nicht automatisch bekäme.</p>
  */
 public class WindowDashboardPage extends AbstractBuildingWindow<BuildingTownHall.View> {
 
     private static final int CHART_MAX_HEIGHT = 60;
-    private static final int MAP_CELL_SIZE = 8;
-    private static final int MAP_CELL_GAP = 1;
 
     public WindowDashboardPage(BuildingTownHall.View townHall, DashboardPayload payload) {
         super(townHall, ResourceLocation.fromNamespaceAndPath(UrbanExpansionMod.MODID, "gui/dashboard.xml"));
@@ -65,6 +63,7 @@ public class WindowDashboardPage extends AbstractBuildingWindow<BuildingTownHall
         registerButton(BUTTON_STATS, () -> new WindowStatsPage(townHall).open());
         registerButton(BUTTON_SETTINGS, () -> new WindowSettings(townHall).open());
         registerButton(BUTTON_ALLIANCE, () -> new WindowAlliancePage(townHall).open());
+        CustomTownHallTabs.addPlotsBookmark(this);
 
         findPaneOfTypeByID("dashboardTitle", Text.class)
                 .setText(Component.translatable("urbanexpansion.ui.dashboard.title", payload.cityName()));
@@ -84,7 +83,6 @@ public class WindowDashboardPage extends AbstractBuildingWindow<BuildingTownHall
                 "urbanexpansion.ui.dashboard.stats.businesses", payload.stats().businessCount(), payload.stats().totalBusinessProfit()));
 
         renderChart(findPaneOfTypeByID("chartArea", View.class), payload);
-        renderMap(findPaneOfTypeByID("mapArea", View.class), payload);
         wireLoanControls();
     }
 
@@ -126,48 +124,6 @@ public class WindowDashboardPage extends AbstractBuildingWindow<BuildingTownHall
 
         addSolidRect(chartArea, 0, CHART_MAX_HEIGHT - incomeHeight, 30, incomeHeight, 60, 160, 60, 255);
         addSolidRect(chartArea, 40, CHART_MAX_HEIGHT - expenseHeight, 30, expenseHeight, 160, 60, 60, 255);
-    }
-
-    /**
-     * Zeichnet besessene Plots als flache Farbflächen (rein informativ) und angrenzende,
-     * kaufbare Plots als echte Buttons mit Preis-Tooltip — Design-Prinzip: interaktive Elemente
-     * sollen auch wie Buttons aussehen, statische Flächen nicht. Eine Kachel repräsentiert seit
-     * der Umstellung auf das 15×15-Gründungsgebiet + 3×3-Chunk-Plot-System einen ganzen Plot, kein
-     * einzelner Chunk mehr (das Rendering selbst ist unverändert, da es ohnehin nur mit
-     * relativen Rasterkoordinaten arbeitet). Ein Klick sendet {@link RequestLandPurchasePayload};
-     * die Antwort öffnet über {@link ClientDashboardResponseHandler} ohnehin ein frisches
-     * {@link WindowDashboardPage}, die Karte aktualisiert sich also von selbst.
-     */
-    private void renderMap(View mapArea, DashboardPayload payload) {
-        int centerX = mapArea.getWidth() / 2;
-        int centerY = mapArea.getHeight() / 2;
-        int step = MAP_CELL_SIZE + MAP_CELL_GAP;
-
-        for (PlotInfo plot : payload.plots()) {
-            int cellX = centerX + plot.dx() * step - MAP_CELL_SIZE / 2;
-            int cellY = centerY + plot.dz() * step - MAP_CELL_SIZE / 2;
-            boolean isTownHall = plot.dx() == 0 && plot.dz() == 0;
-            if (isTownHall) {
-                addSolidRect(mapArea, cellX, cellY, MAP_CELL_SIZE, MAP_CELL_SIZE, 220, 180, 30, 255);
-            } else {
-                addSolidRect(mapArea, cellX, cellY, MAP_CELL_SIZE, MAP_CELL_SIZE, 70, 130, 210, 255);
-            }
-        }
-
-        for (PurchasablePlotInfo candidate : payload.purchasablePlots()) {
-            int cellX = centerX + candidate.plotDx() * step - MAP_CELL_SIZE / 2;
-            int cellY = centerY + candidate.plotDz() * step - MAP_CELL_SIZE / 2;
-
-            ButtonImage buyButton = new ButtonImage();
-            buyButton.setPosition(cellX, cellY);
-            buyButton.setSize(MAP_CELL_SIZE, MAP_CELL_SIZE);
-            buyButton.setHandler(ignored -> PacketDistributor.sendToServer(
-                    new RequestLandPurchasePayload(candidate.plotDx(), candidate.plotDz())));
-            mapArea.addChild(buyButton);
-            // Tooltip muss NACH addChild gebaut werden, siehe TownHallDashboardTabInjector.
-            PaneBuilders.singleLineTooltip(
-                    Component.translatable("urbanexpansion.ui.dashboard.map.buy", candidate.price()), buyButton);
-        }
     }
 
     private void addSolidRect(View parent, int x, int y, int width, int height, int red, int green, int blue, int alpha) {

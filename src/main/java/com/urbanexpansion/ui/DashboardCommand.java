@@ -9,16 +9,10 @@ import com.urbanexpansion.city.CityId;
 import com.urbanexpansion.city.CityManager;
 import com.urbanexpansion.citizens.Business;
 import com.urbanexpansion.citizens.BusinessManager;
-import com.urbanexpansion.config.CommonConfig;
 import com.urbanexpansion.finance.Loan;
 import com.urbanexpansion.finance.LoanManager;
-import com.urbanexpansion.land.Plot;
-import com.urbanexpansion.land.PlotId;
-import com.urbanexpansion.land.PlotManager;
 import com.urbanexpansion.network.BudgetInfo;
 import com.urbanexpansion.network.DashboardPayload;
-import com.urbanexpansion.network.PlotInfo;
-import com.urbanexpansion.network.PurchasablePlotInfo;
 import com.urbanexpansion.network.StatsInfo;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -29,17 +23,15 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
-import java.util.ArrayList;
-import java.util.LinkedHashSet;
-import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 
 /**
- * {@code /urbanexpansion city dashboard} — sammelt einen Snapshot der eigenen Stadt aus allen
- * bisherigen Fachmodulen (city, land, finance, citizens) und sendet ihn als {@link DashboardPayload}
- * an den ausführenden Spieler, der daraufhin den {@link WindowDashboardPage} öffnet. Bleibt bewusst
- * dünn wie {@code LandCommand}: sammelt nur Daten, keine eigene fachliche Logik.
+ * {@code /urbanexpansion city dashboard} — sammelt einen Snapshot der eigenen Stadt aus Kasse,
+ * Kredit und Bürger-/Unternehmensstatistiken und sendet ihn als {@link DashboardPayload} an den
+ * ausführenden Spieler, der daraufhin den {@link WindowDashboardPage} öffnet. Bleibt bewusst dünn
+ * wie {@code LandCommand}: sammelt nur Daten, keine eigene fachliche Logik. Die Grundstückskarte
+ * lebt seit der Einführung eines eigenen "Grundstücke"-Reiters nicht mehr hier, sondern in
+ * {@link PlotsCommand}.
  *
  * <p>{@link #buildSnapshotFor} ist paketsichtbar, damit {@link ServerDashboardRequestHandler} (der
  * Dashboard-Button im Rathausfenster) exakt denselben Snapshot-Code nutzt statt ihn zu duplizieren.</p>
@@ -107,23 +99,6 @@ public final class DashboardCommand {
         }
         StatsInfo stats = new StatsInfo(citizenCount, (int) employedCount, businessCount, totalBusinessProfit);
 
-        Set<PlotId> ownedPlots = new LinkedHashSet<>();
-        List<PlotInfo> plots = new ArrayList<>();
-        for (Plot plot : PlotManager.plotsOf(server, cityId)) {
-            ownedPlots.add(plot.id());
-            plots.add(new PlotInfo(plot.id().plotDx(), plot.id().plotDz()));
-        }
-
-        List<PurchasablePlotInfo> purchasablePlots = new ArrayList<>();
-        if (ownedPlots.size() < CommonConfig.LAND.maxPlotsPerCity.get()) {
-            for (PlotId candidate : PlotManager.adjacentCandidates(ownedPlots)) {
-                if (PlotManager.statusOf(server, candidate).isEmpty()) {
-                    long price = PlotManager.priceOf(server, candidate, city.center(), city.plotSizeChunks());
-                    purchasablePlots.add(new PurchasablePlotInfo(candidate.plotDx(), candidate.plotDz(), price));
-                }
-            }
-        }
-
-        return new DashboardPayload(city.name(), budget, stats, plots, purchasablePlots);
+        return new DashboardPayload(city.name(), budget, stats);
     }
 }

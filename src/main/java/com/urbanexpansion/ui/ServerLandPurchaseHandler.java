@@ -5,7 +5,7 @@ import com.minecolonies.api.colony.IColonyManager;
 import com.urbanexpansion.city.CityId;
 import com.urbanexpansion.land.PlotId;
 import com.urbanexpansion.land.PlotManager;
-import com.urbanexpansion.network.DashboardPayload;
+import com.urbanexpansion.network.PlotsPayload;
 import com.urbanexpansion.network.RequestLandPurchasePayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -16,7 +16,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  * ({@link RequestLandPurchasePayload}). Löst die relative Plot-Position in eine {@link PlotId} auf
  * und ruft {@link PlotManager#purchase} — denselben vollständigen Kaufvorgang wie
  * {@code LandCommand} (Kasse, Claim-Sync je Chunk, Event). Sendet danach immer einen frischen
- * {@link DashboardPayload} zurück, egal ob der Kauf erfolgreich war, damit die Karte sich sofort
+ * {@link PlotsPayload} zurück, egal ob der Kauf erfolgreich war, damit die Karte sich sofort
  * aktualisiert (bei Fehlschlag bleibt die Kachel einfach unverändert kaufbar).
  */
 public final class ServerLandPurchaseHandler {
@@ -36,7 +36,7 @@ public final class ServerLandPurchaseHandler {
 
         PlotManager.purchase(player.getServer(), cityId, targetPlot);
 
-        DashboardCommand.buildSnapshotFor(player.getServer(), colony)
+        PlotsCommand.buildSnapshotFor(player.getServer(), colony)
                 .ifPresent(snapshot -> PacketDistributor.sendToPlayer(player, snapshot));
     }
 }

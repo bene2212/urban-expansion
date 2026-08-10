@@ -207,7 +207,7 @@ Features:
 * Stadtname
 * Stadtkasse
 * Startkapital
-* Startgebiet (15×15 Chunks, unterteilt in 25 Parzellen à 3×3 Chunks)
+* Startgebiet (9×9 Chunks, unterteilt in 9 Parzellen à 3×3 Chunks)
 
 Noch KEINE Wirtschaft.
 
@@ -386,20 +386,21 @@ Rathaus erhält:
 Regeln:
 
 Beim Platzieren des Rathauses erhält der Spieler automatisch ein kostenloses Startgebiet von
-15×15 Chunks (konfigurierbar), zentriert auf den Rathaus-Chunk.
+9×9 Chunks (konfigurierbar), zentriert auf den Rathaus-Chunk.
 
-Dieses Gebiet ist in 25 Parzellen ("Plots") von je 3×3 Chunks (konfigurierbar) unterteilt. Der
+Dieses Gebiet ist in 9 Parzellen ("Plots") von je 3×3 Chunks (konfigurierbar) unterteilt. Der
 Plot ist die primäre, spielerseitig sichtbare und kaufbare Grundstückseinheit — für Land Value,
 Preis, Zonen, Bezirke, Stadtentwicklung und Kauf. Der einzelne Chunk bleibt darunter reine
 technische Weltstruktur (z. B. für MineColonies' eigene Chunk-Claim-Capability), nicht die
 spielerseitige Kaufeinheit.
 
-Innerhalb des Gründungsgebietes ist kein Kauf nötig: alle 25 Start-Plots gehören der Stadt
-automatisch und kostenlos.
+Innerhalb des Gründungsgebietes ist kein Kauf nötig: alle Start-Plots gehören der Stadt
+automatisch und kostenlos, und sind nicht verkäuflich.
 
 Außerhalb dieses Gebietes:
 
-Plots müssen gekauft werden.
+Plots müssen gekauft werden. Gekaufte Plots können auch wieder verkauft werden, gegen eine
+konfigurierbare Teilrückerstattung des Kaufpreises.
 
 MineColonies-Gebäude dürfen ausschließlich auf gekauften Grundstücken errichtet werden.
 

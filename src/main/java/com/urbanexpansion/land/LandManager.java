@@ -188,6 +188,20 @@ public final class LandManager {
     }
 
     /**
+     * Kehrt {@link #claimChunk} um: entfernt den Chunk aus der Grundstücksbuchführung und hebt die
+     * MineColonies-Chunk-Claim-Capability wieder auf. Ohne Rückerstattung/Event — das ist Sache des
+     * Aufrufers (siehe {@code PlotManager#sell}, das diese Methode je Chunk eines verkauften Plots
+     * aufruft und anschliessend eine einzelne Rückerstattung bucht und ein
+     * {@code PlotSoldEvent} postet).
+     */
+    public static void releaseChunk(MinecraftServer server, ChunkKey chunk) {
+        if (data(server).plots().remove(chunk) != null) {
+            data(server).setDirty();
+        }
+        MineColoniesClaimSync.unclaim(server.getLevel(chunk.dimension()), chunk.pos());
+    }
+
+    /**
      * Berechnet den aktuellen Kaufpreis eines Chunks anhand seines Land Value (siehe
      * {@link LandValueCalculator}), relativ zu {@code cityCenter} (üblicherweise
      * {@code City#center()}). Funktioniert auch für noch nicht gekaufte Chunks, damit der Preis

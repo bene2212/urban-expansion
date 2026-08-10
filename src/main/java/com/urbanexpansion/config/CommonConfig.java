@@ -66,9 +66,9 @@ public final class CommonConfig {
 
     /**
      * Einstellungen zur Stadtgründung (Phase 1) und zum kostenlosen Gründungsgebiet
-     * (15x15-Chunks/3x3-Chunk-Plots-Umstellung). Breite/Höhe sollten ein ungerades Vielfaches von
+     * (9x9-Chunks/3x3-Chunk-Plots-Umstellung). Breite/Höhe sollten ein ungerades Vielfaches von
      * {@link #plotSizeChunks} sein, damit das Rathaus mittig im Zentrums-Plot liegt (Default
-     * 15x15 mit Plotgröße 3 ergibt exakt 5x5 = 25 Plots, Rathaus-Chunk mittig im Zentrums-Plot).
+     * 9x9 mit Plotgröße 3 ergibt exakt 3x3 = 9 Plots, Rathaus-Chunk mittig im Zentrums-Plot).
      */
     public static final class CityConfig {
         public final ModConfigSpec.LongValue startingCapital;
@@ -86,12 +86,12 @@ public final class CommonConfig {
             startingAreaWidthChunks = builder
                     .comment("Breite (in Chunks) des kostenlosen Gründungsgebiets um das Rathaus. Sollte ein " +
                             "ungerades Vielfaches von plotSizeChunks sein.")
-                    .defineInRange("startingAreaWidthChunks", 15, 1, 999);
+                    .defineInRange("startingAreaWidthChunks", 9, 1, 999);
 
             startingAreaHeightChunks = builder
                     .comment("Höhe (in Chunks) des kostenlosen Gründungsgebiets um das Rathaus. Sollte ein " +
                             "ungerades Vielfaches von plotSizeChunks sein.")
-                    .defineInRange("startingAreaHeightChunks", 15, 1, 999);
+                    .defineInRange("startingAreaHeightChunks", 9, 1, 999);
 
             plotSizeChunks = builder
                     .comment("Kantenlänge (in Chunks) einer Stadtparzelle (Plot). Die kaufbare/verwaltete " +
@@ -108,6 +108,7 @@ public final class CommonConfig {
     public static final class LandConfig {
         public final ModConfigSpec.IntValue maxChunksPerCity;
         public final ModConfigSpec.IntValue maxPlotsPerCity;
+        public final ModConfigSpec.DoubleValue sellRefundShare;
 
         LandConfig(ModConfigSpec.Builder builder) {
             builder.comment("Einstellungen zum Grundstückssystem").push("land");
@@ -121,6 +122,11 @@ public final class CommonConfig {
             maxPlotsPerCity = builder
                     .comment("Maximale Anzahl an Plots (a 3x3 Chunks, inkl. Gründungsgebiet), die eine Stadt besitzen darf.")
                     .defineInRange("maxPlotsPerCity", 30, 1, Integer.MAX_VALUE);
+
+            sellRefundShare = builder
+                    .comment("Anteil (0.0-1.0) des ursprünglichen Kaufpreises, der beim Verkauf eines Plots " +
+                            "zurückerstattet wird. Verhindert verlustfreies Kauf/Verkauf-Hin-und-Her.")
+                    .defineInRange("sellRefundShare", 0.5, 0.0, 1.0);
 
             builder.pop();
         }

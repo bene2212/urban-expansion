@@ -19,6 +19,17 @@ class PlotManagerTest {
     }
 
     @Test
+    void startingAreaOf9x9ChunksWithPlotSize3Yields9Plots() {
+        Set<PlotId> plots = PlotManager.startingAreaPlotIds(CITY, 9, 9, 3);
+
+        assertEquals(9, plots.size());
+        assertTrue(plots.contains(plot(0, 0)));
+        assertTrue(plots.contains(plot(-1, -1)));
+        assertTrue(plots.contains(plot(1, 1)));
+        assertFalse(plots.contains(plot(2, 0)));
+    }
+
+    @Test
     void startingAreaOf15x15ChunksWithPlotSize3Yields25Plots() {
         Set<PlotId> plots = PlotManager.startingAreaPlotIds(CITY, 15, 15, 3);
 
@@ -31,13 +42,13 @@ class PlotManagerTest {
 
     @Test
     void differentStartingAreaAndPlotSizeStillProduceAConsistentGrid() {
-        // 9x9 Gründungsgebiet mit plotSizeChunks=3 -> 3x3 = 9 Plots.
-        Set<PlotId> plots = PlotManager.startingAreaPlotIds(CITY, 9, 9, 3);
+        // plotSizeChunks=1 (Legacy-Migrationsfall, siehe City#load) -> jeder Chunk ist sein eigener Plot.
+        Set<PlotId> plots = PlotManager.startingAreaPlotIds(CITY, 5, 5, 1);
 
-        assertEquals(9, plots.size());
-        assertTrue(plots.contains(plot(-1, -1)));
-        assertTrue(plots.contains(plot(1, 1)));
-        assertFalse(plots.contains(plot(2, 0)));
+        assertEquals(25, plots.size());
+        assertTrue(plots.contains(plot(-2, -2)));
+        assertTrue(plots.contains(plot(2, 2)));
+        assertFalse(plots.contains(plot(3, 0)));
     }
 
     @Test
@@ -117,5 +128,20 @@ class PlotManagerTest {
                 plot(1, 0), Set.of(plot(0, 0)), false, 10, 100L, 250L);
 
         assertEquals(PlotManager.PurchaseResult.INSUFFICIENT_FUNDS, result);
+    }
+
+    @Test
+    void evaluateSaleSucceedsForOwnedPlot() {
+        assertEquals(PlotManager.SaleResult.SUCCESS, PlotManager.evaluateSale(PlotStatus.OWNED));
+    }
+
+    @Test
+    void evaluateSaleRejectsStartingPlot() {
+        assertEquals(PlotManager.SaleResult.CANNOT_SELL_STARTING_PLOT, PlotManager.evaluateSale(PlotStatus.STARTING_CITY));
+    }
+
+    @Test
+    void evaluateSaleRejectsUnownedPlot() {
+        assertEquals(PlotManager.SaleResult.NOT_OWNED, PlotManager.evaluateSale(null));
     }
 }

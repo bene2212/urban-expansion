@@ -1,0 +1,10 @@
+<window size="524 243">
+
+    <layout source="minecolonies:gui/townhall/windowtownhall.xml"/>
+
+    <text id="plotsTitle" pos="100 15" size="300 11" color="black"/>
+    <text id="plotsLegend" pos="100 28" size="340 11" color="black" label="$(urbanexpansion.ui.plots.legend)"/>
+
+    <view id="mapArea" pos="175 46" size="190 190"/>
+
+</window>

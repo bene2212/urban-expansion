@@ -24,7 +24,4 @@
     <text id="chartHeader" pos="100 128" size="150 11" color="black" label="$(urbanexpansion.ui.dashboard.chart)"/>
     <view id="chartArea" pos="100 142" size="150 60"/>
 
-    <text id="mapHeader" pos="280 128" size="150 11" color="black" label="$(urbanexpansion.ui.dashboard.map)"/>
-    <view id="mapArea" pos="280 142" size="140 95"/>
-
 </window>

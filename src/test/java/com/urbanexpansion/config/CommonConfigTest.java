@@ -23,10 +23,10 @@ class CommonConfigTest {
     }
 
     @Test
-    void cityDefaultsMatchStartingAreaOf15x15ChunksWithPlotSize3() {
+    void cityDefaultsMatchStartingAreaOf9x9ChunksWithPlotSize3() {
         assertEquals(500L, CommonConfig.CITY.startingCapital.getDefault());
-        assertEquals(15, CommonConfig.CITY.startingAreaWidthChunks.getDefault());
-        assertEquals(15, CommonConfig.CITY.startingAreaHeightChunks.getDefault());
+        assertEquals(9, CommonConfig.CITY.startingAreaWidthChunks.getDefault());
+        assertEquals(9, CommonConfig.CITY.startingAreaHeightChunks.getDefault());
         assertEquals(3, CommonConfig.CITY.plotSizeChunks.getDefault());
     }
 
@@ -34,6 +34,7 @@ class CommonConfigTest {
     void landDefaultsArePositive() {
         assertEquals(64, CommonConfig.LAND.maxChunksPerCity.getDefault());
         assertEquals(30, CommonConfig.LAND.maxPlotsPerCity.getDefault());
+        assertEquals(0.5, CommonConfig.LAND.sellRefundShare.getDefault());
     }
 
     @Test

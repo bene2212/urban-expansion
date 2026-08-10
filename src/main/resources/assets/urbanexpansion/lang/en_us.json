@@ -66,6 +66,10 @@
   "urbanexpansion.land.info.owned": "This plot belongs to %s.",
   "urbanexpansion.land.info.unclaimed": "This plot is unclaimed.",
   "urbanexpansion.land.info.unclaimedWithPrice": "This plot is unclaimed. Price for your city: %s coins.",
+  "urbanexpansion.land.sell.success": "Plot sold for %s coins.",
+  "urbanexpansion.land.sell.notOwned": "This plot is not owned by your city.",
+  "urbanexpansion.land.sell.cannotSellStartingPlot": "Starting-area plots cannot be sold.",
+  "urbanexpansion.land.sell.cityNotFound": "Could not find your city's data.",
 
   "urbanexpansion.economy.treasury.deposited": "Deposited %s coins into the city treasury.",
   "urbanexpansion.economy.treasury.withdrawn": "Withdrew %s coins from the city treasury.",
@@ -94,9 +98,13 @@
   "urbanexpansion.ui.dashboard.stats.citizens": "Citizens: %s (%s employed)",
   "urbanexpansion.ui.dashboard.stats.businesses": "Businesses: %s (profit: %s coins)",
   "urbanexpansion.ui.dashboard.chart": "Chart: Income vs. Expenses",
-  "urbanexpansion.ui.dashboard.map": "Land Map",
-  "urbanexpansion.ui.dashboard.map.buy": "Buy for %s coins",
   "urbanexpansion.ui.dashboard.loan.take": "Take Loan",
   "urbanexpansion.ui.dashboard.loan.repay": "Repay",
-  "urbanexpansion.ui.dashboard.button": "City Dashboard"
+  "urbanexpansion.ui.dashboard.button": "City Dashboard",
+
+  "urbanexpansion.ui.plots.title": "Plots – %s",
+  "urbanexpansion.ui.plots.legend": "Gold = town hall, brown = starting area, blue = owned (click to sell), green = buyable",
+  "urbanexpansion.ui.plots.map.buy": "Buy for %s coins",
+  "urbanexpansion.ui.plots.map.sell": "Sell for %s coins",
+  "urbanexpansion.ui.plots.button": "Plots"
 }

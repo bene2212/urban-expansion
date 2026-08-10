@@ -4,8 +4,6 @@ import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class DashboardPayloadTest {
@@ -15,9 +13,7 @@ class DashboardPayloadTest {
         DashboardPayload original = new DashboardPayload(
                 "Springfield",
                 new BudgetInfo(1000L, 5000L, 3000L, 250L),
-                new StatsInfo(12, 8, 4, 900L),
-                List.of(new PlotInfo(0, 0), new PlotInfo(1, 0), new PlotInfo(-1, 2)),
-                List.of(new PurchasablePlotInfo(2, 0, 150L), new PurchasablePlotInfo(0, -1, 200L))
+                new StatsInfo(12, 8, 4, 900L)
         );
         ByteBuf buffer = Unpooled.buffer();
 
@@ -27,7 +23,5 @@ class DashboardPayloadTest {
         assertEquals(original.cityName(), decoded.cityName());
         assertEquals(original.budget(), decoded.budget());
         assertEquals(original.stats(), decoded.stats());
-        assertEquals(original.plots(), decoded.plots());
-        assertEquals(original.purchasablePlots(), decoded.purchasablePlots());
     }
 }

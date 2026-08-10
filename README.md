@@ -22,25 +22,31 @@ Umgesetzt:
 - **Stadtgründung**: Beim Platzieren eines MineColonies-Rathauses (`ColonyCreatedModEvent`)
   entsteht automatisch eine `City` mit Name, Stadtkasse/Startkapital (`config: city.startingCapital`)
   und einem konfigurierbaren Gründungsgebiet (`config: city.startingAreaWidthChunks`/
-  `.startingAreaHeightChunks`, Default 15×15 Chunks, zentriert auf den Rathaus-Chunk).
+  `.startingAreaHeightChunks`, Default 9×9 Chunks, zentriert auf den Rathaus-Chunk).
   Persistiert über `CitySavedData`/`CityManager`. Der Gründer bekommt eine Chat-Bestätigung.
 - **Grundstückssystem**: Die primäre, spielerseitige Kauf-/Verwaltungseinheit ist der **Plot**
   (`config: city.plotSizeChunks`, Default 3×3 Chunks) — nicht mehr der einzelne Chunk. Das
-  15×15-Gründungsgebiet ist in 25 Start-Plots unterteilt, die einer neuen Stadt automatisch und
-  kostenlos gehören (`PlotStatus.STARTING_CITY`); außerhalb müssen Plots gekauft werden und dabei
-  orthogonal an einen bereits besessenen Plot angrenzen (Limit `config: land.maxPlotsPerCity`,
-  unabhängig von der Größe des Gründungsgebiets). `PlotManager` koordiniert dafür intern weiterhin
-  das bestehende, chunk-genaue `LandManager`/`LandPlot`/`LandSavedData`/`MineColoniesClaimSync` —
-  der Chunk bleibt reine technische Weltstruktur, Preis-/Limit-/Angrenzungsprüfungen laufen
-  ausschliesslich auf Plot-Ebene. Der normale Weg ist die interaktive Grundstückskarte im
-  Rathaus-Dashboard: angrenzende, noch nicht gekaufte Plots erscheinen dort als anklickbare
-  Kacheln mit Preis-Tooltip, ein Klick kauft sofort und aktualisiert Karte/Budget direkt
-  (`RequestLandPurchasePayload`/`ServerLandPurchaseHandler`). `/urbanexpansion land buy|info`
+  9×9-Gründungsgebiet ist in 9 Start-Plots unterteilt, die einer neuen Stadt automatisch und
+  kostenlos gehören (`PlotStatus.STARTING_CITY`, nicht verkäuflich); außerhalb müssen Plots
+  gekauft werden und dabei orthogonal an einen bereits besessenen Plot angrenzen (Limit
+  `config: land.maxPlotsPerCity`, unabhängig von der Größe des Gründungsgebiets). Gekaufte Plots
+  können auch wieder verkauft werden (`PlotManager.sell`), Rückerstattung `config:
+  land.sellRefundShare` (Default 50 %) des ursprünglichen Kaufpreises. `PlotManager` koordiniert
+  dafür intern weiterhin das bestehende, chunk-genaue `LandManager`/`LandPlot`/`LandSavedData`/
+  `MineColoniesClaimSync` — der Chunk bleibt reine technische Weltstruktur, Preis-/Limit-/
+  Angrenzungsprüfungen laufen ausschliesslich auf Plot-Ebene. Der normale Weg ist die interaktive
+  Grundstückskarte im eigenen "Grundstücke"-Reiter des Rathauses (nicht mehr im Dashboard, siehe
+  unten): echtes Gelände als blickdichter Minimap-Hintergrund (chunk-genau), darüber ein
+  halbtransparentes Plot-Overlay (Rathaus gold, Start-Plots braun, gekaufte Plots blau mit
+  Verkaufen-Klick, kaufbare Plots grün mit Kaufen-Klick), Klick kauft/verkauft sofort und
+  aktualisiert Karte/Budget direkt (`RequestLandPurchasePayload`/`RequestPlotSalePayload`/
+  `ServerLandPurchaseHandler`/`ServerPlotSaleHandler`). `/urbanexpansion land buy|sell|info`
   bleiben als Chat-Befehl-Alternative bestehen (wirken auf den Plot, der den aktuellen
-  Spieler-Chunk enthält) — beide Wege nutzen denselben `PlotManager.purchase` (inklusive
-  Claim-Sync je Chunk und `PlotClaimedEvent`). Der automatische MineColonies-Radius wird direkt
-  bei Gründung durch `MineColoniesClaimSync` auf unser eigenes Gründungsgebiet zurückgeführt —
-  MineColonies-Gebäude sind dadurch nur noch auf gekauften/Start-Grundstücken platzierbar.
+  Spieler-Chunk enthält) — alle Wege nutzen denselben `PlotManager.purchase`/`PlotManager.sell`
+  (inklusive Claim-Sync je Chunk und `PlotClaimedEvent`/`PlotSoldEvent`). Der automatische
+  MineColonies-Radius wird direkt bei Gründung durch `MineColoniesClaimSync` auf unser eigenes
+  Gründungsgebiet zurückgeführt — MineColonies-Gebäude sind dadurch nur noch auf gekauften/
+  Start-Grundstücken platzierbar.
 - **Land Value**: Jeder Chunk hat einen aus Wasser, Wald, Geländehöhe (`config:
   landValue.idealHeight`/`.heightTolerance`) und Entfernung zum Rathaus (`config:
   landValue.maxDistanceChunks`) berechneten Punktwert (`LandValueCalculator`, je Faktor gewichtet
@@ -112,23 +118,24 @@ Umgesetzt:
   aus Phase 9), der Rest bleibt als Gewinn im Unternehmen. Anzahl und Gesamtgewinn zeigt ebenfalls
   die Statistik-Sektion des Rathaus-Dashboards (der frühere `/urbanexpansion city businesses
   info`-Befehl wurde aus demselben Grund entfernt).
-- **Stadtverwaltung**: Erstmals echte Client-Server-Vernetzung (neues `network`-Modul) und eine
-  echte, ins MineColonies-Rathausfenster integrierte Dashboard-Seite (neues `ui`-Modul) statt eines
-  separaten Popup-Menüs. `/urbanexpansion city dashboard` bzw. ein Klick auf die zusätzliche 8.
-  Lesezeichen-Leiste im Rathausfenster (`TownHallDashboardTabInjector`, per `ScreenEvent.Init.Post`
-  auf jeder der 7 bestehenden Tab-Seiten eingehängt) sammeln serverseitig einen Snapshot der
-  eigenen Stadt aus allen bisherigen Modulen (`city`, `land`, `finance`, `citizens`) und senden ihn
-  als `DashboardPayload`. `WindowDashboardPage` bindet dasselbe gemeinsame Buch-/Lesezeichen-Layout
-  ein wie MineColonies' eigene Tabs (`minecolonies:gui/townhall/windowtownhall.xml`) und registriert
-  dieselben 7 Navigations-Buttons, sodass sie sich wie eine gleichwertige, native Rathausseite
-  anfühlt statt wie ein separates Menü — mit den von CLAUDE.md geforderten Bereichen: Budget (Kasse,
-  Einnahmen/Ausgaben, offener Kredit), Statistiken (Bürger/Beschäftigte, Unternehmen/Gewinn), ein
-  einfaches Balkendiagramm Einnahmen vs. Ausgaben (BlockUI-`Gradient`-Panes) und eine
-  Grundstückskarte (Raster relativ zum Rathaus-Plot, eine Kachel = ein Plot). Die Kredit- und
-  Grundstücksaktionen sind direkt im Dashboard klickbar, siehe oben. Die 8. Lesezeichen-Leiste
-  nutzt mangels freier
-  MineColonies-Grafik eine bestehende Textur wiederverwendet (wie MineColonies selbst es für
-  Settings tut) — optisch ggf. noch nachzujustieren.
+- **Stadtverwaltung**: Erstmals echte Client-Server-Vernetzung (neues `network`-Modul) und zwei
+  echte, ins MineColonies-Rathausfenster integrierte Seiten (neues `ui`-Modul) statt eines
+  separaten Popup-Menüs — **Dashboard** (Kasse/Statistiken/Diagramm/Kredit) und **Grundstücke**
+  (Minimap-Karte, siehe oben), als zwei zusätzliche Lesezeichen am rechten Buchrand
+  (`CustomTownHallTabInjector`, per `ScreenEvent.Init.Post` auf jeder der 7 bestehenden Tab-Seiten
+  eingehängt; `CustomTownHallTabs` kapselt die gemeinsame Position/Textur-Logik). `/urbanexpansion
+  city dashboard`/`city plots` bzw. Klicks auf die Lesezeichen sammeln serverseitig einen Snapshot
+  (`DashboardCommand`/`PlotsCommand`) aus den jeweils betroffenen Modulen und senden ihn als
+  `DashboardPayload`/`PlotsPayload`. `WindowDashboardPage`/`WindowPlotsPage` binden dasselbe
+  gemeinsame Buch-/Lesezeichen-Layout ein wie MineColonies' eigene Tabs
+  (`minecolonies:gui/townhall/windowtownhall.xml`), registrieren dieselben 7 Navigations-Buttons
+  und fügen sich zusätzlich gegenseitig ihr Lesezeichen hinzu, sodass sie sich wie gleichwertige,
+  native Rathausseiten anfühlen statt wie ein separates Menü — mit den von CLAUDE.md geforderten
+  Bereichen: Budget (Kasse, Einnahmen/Ausgaben, offener Kredit), Statistiken (Bürger/Beschäftigte,
+  Unternehmen/Gewinn), ein einfaches Balkendiagramm Einnahmen vs. Ausgaben (BlockUI-`Gradient`-
+  Panes) und die Grundstückskarte. Die beiden zusätzlichen Lesezeichen nutzen mangels freier
+  MineColonies-Grafik bestehende Texturen wiederverwendet (wie MineColonies selbst es für Settings
+  tut) — optisch ggf. noch nachzujustieren.
 
 Noch **nicht** umgesetzt: Insolvenz/Expansion von Unternehmen, Sparen/Konsum der Bürger. Weitere
 Land-Value-Faktoren (Parks, Straßen, Industrie, Verschmutzung, Lärm, Kriminalität) kommen erst mit
@@ -139,7 +146,7 @@ Grundstückskarte statt einer eigenen Seite.
 **Bekannte Einschränkung:** Kolonien, die vor der Installation von Urban Expansion gegründet
 wurden, bekommen (noch) keine `City` nachträglich zugeordnet (kein Backfill).
 
-**Bekannte Inkompatibilität (15×15/Plot-Umstellung):** Städte, die vor dieser Umstellung
+**Bekannte Inkompatibilität (Gründungsgebiet/Plot-Umstellung):** Städte, die vor dieser Umstellung
 gegründet wurden, besitzen einzeln gekaufte Chunks, die nicht zwangsläufig auf den neuen
 3×3-Plot-Raster-Grenzen liegen. `City.load` lädt solche Städte weiterhin fehlerfrei (Fallback auf
 das alte `startAreaRadiusChunks`-Feld bzw. Config-Defaults, siehe `City#load`), aber es erfolgt

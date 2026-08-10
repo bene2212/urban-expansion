@@ -16,6 +16,7 @@ import com.urbanexpansion.infrastructure.InfrastructureCommand;
 import com.urbanexpansion.land.LandCommand;
 import com.urbanexpansion.network.NetworkHandler;
 import com.urbanexpansion.ui.DashboardCommand;
+import com.urbanexpansion.ui.PlotsCommand;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
@@ -53,6 +54,7 @@ public class UrbanExpansionMod {
         NeoForge.EVENT_BUS.addListener(BusinessCycleManager::onServerTick);
         NeoForge.EVENT_BUS.addListener(HappinessManager::onServerTick);
         NeoForge.EVENT_BUS.addListener(DashboardCommand::register);
+        NeoForge.EVENT_BUS.addListener(PlotsCommand::register);
     }
 
     private void commonSetup(FMLCommonSetupEvent event) {

@@ -18,14 +18,14 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import java.util.Optional;
 
 /**
- * {@code /urbanexpansion land buy|info} — Chat-Befehl-Zugriff auf das Grundstückssystem, gedacht
- * für Fernzugriff/Automatisierung. Der normale Weg für Spieler ist die interaktive
- * Grundstückskarte im Rathaus-Dashboard ({@code WindowDashboardPage}/{@code
- * ServerLandPurchaseHandler}) — beide Wege nutzen denselben {@link PlotManager#purchase}. Bleibt
- * bewusst dünn: die eigentliche Logik steckt in {@link PlotManager}, hier wird nur zwischen
- * Spieler/Chat und {@link PlotManager} vermittelt. Kauft/zeigt seit der Umstellung auf das
- * 15×15-Gründungsgebiet + 3×3-Chunk-Plot-System den Plot, der den aktuellen Spieler-Chunk enthält
- * — nicht mehr den einzelnen Chunk.
+ * {@code /urbanexpansion land buy|sell|info} — Chat-Befehl-Zugriff auf das Grundstückssystem,
+ * gedacht für Fernzugriff/Automatisierung. Der normale Weg für Spieler ist die interaktive
+ * Grundstückskarte im "Grundstücke"-Reiter des Rathauses ({@code WindowPlotsPage}/{@code
+ * ServerLandPurchaseHandler}/{@code ServerPlotSaleHandler}) — alle Wege nutzen dieselben
+ * {@link PlotManager#purchase}/{@link PlotManager#sell}. Bleibt bewusst dünn: die eigentliche Logik
+ * steckt in {@link PlotManager}, hier wird nur zwischen Spieler/Chat und {@link PlotManager}
+ * vermittelt. Kauft/verkauft/zeigt seit der Umstellung auf das Gründungsgebiet-+-Plot-System den
+ * Plot, der den aktuellen Spieler-Chunk enthält — nicht mehr den einzelnen Chunk.
  */
 public final class LandCommand {
 
@@ -36,6 +36,7 @@ public final class LandCommand {
         event.getDispatcher().register(Commands.literal("urbanexpansion")
                 .then(Commands.literal("land")
                         .then(Commands.literal("buy").executes(LandCommand::buy))
+                        .then(Commands.literal("sell").executes(LandCommand::sell))
                         .then(Commands.literal("info").executes(LandCommand::info))));
     }
 
@@ -64,6 +65,38 @@ public final class LandCommand {
 
         if (result == PlotManager.PurchaseResult.SUCCESS) {
             source.sendSuccess(() -> Component.translatable("urbanexpansion.land.buy.success", price), true);
+            return 1;
+        }
+
+        source.sendFailure(Component.translatable(messageKeyFor(result)));
+        return 0;
+    }
+
+    private static int sell(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        CommandSourceStack source = context.getSource();
+        ServerPlayer player = source.getPlayerOrException();
+        ServerLevel level = source.getLevel();
+
+        IColony colony = IColonyManager.getInstance().getIColonyByOwner(level, player);
+        if (colony == null) {
+            source.sendFailure(Component.translatable("urbanexpansion.land.noColony"));
+            return 0;
+        }
+
+        CityId cityId = new CityId(colony.getDimension(), colony.getID());
+        Optional<City> city = CityManager.byId(source.getServer(), cityId);
+        if (city.isEmpty()) {
+            source.sendFailure(Component.translatable("urbanexpansion.land.sell.cityNotFound"));
+            return 0;
+        }
+
+        PlotId plotId = plotContainingPlayer(cityId, player, city.get());
+        long refund = PlotManager.refundOf(source.getServer(), plotId);
+
+        PlotManager.SaleResult result = PlotManager.sell(source.getServer(), cityId, plotId);
+
+        if (result == PlotManager.SaleResult.SUCCESS) {
+            source.sendSuccess(() -> Component.translatable("urbanexpansion.land.sell.success", refund), true);
             return 1;
         }
 
@@ -117,6 +150,15 @@ public final class LandCommand {
             case LIMIT_REACHED -> "urbanexpansion.land.buy.limitReached";
             case INSUFFICIENT_FUNDS -> "urbanexpansion.land.buy.insufficientFunds";
             case CITY_NOT_FOUND -> "urbanexpansion.land.buy.cityNotFound";
+            case SUCCESS -> throw new IllegalArgumentException("SUCCESS has no failure message");
+        };
+    }
+
+    private static String messageKeyFor(PlotManager.SaleResult result) {
+        return switch (result) {
+            case NOT_OWNED -> "urbanexpansion.land.sell.notOwned";
+            case CANNOT_SELL_STARTING_PLOT -> "urbanexpansion.land.sell.cannotSellStartingPlot";
+            case CITY_NOT_FOUND -> "urbanexpansion.land.sell.cityNotFound";
             case SUCCESS -> throw new IllegalArgumentException("SUCCESS has no failure message");
         };
     }

@@ -66,6 +66,10 @@
   "urbanexpansion.land.info.owned": "Dieses Grundstück gehört %s.",
   "urbanexpansion.land.info.unclaimed": "Dieses Grundstück ist unbeansprucht.",
   "urbanexpansion.land.info.unclaimedWithPrice": "Dieses Grundstück ist unbeansprucht. Preis für deine Stadt: %s Münzen.",
+  "urbanexpansion.land.sell.success": "Grundstück für %s Münzen verkauft.",
+  "urbanexpansion.land.sell.notOwned": "Dieses Grundstück gehört nicht deiner Stadt.",
+  "urbanexpansion.land.sell.cannotSellStartingPlot": "Grundstücke im Gründungsgebiet können nicht verkauft werden.",
+  "urbanexpansion.land.sell.cityNotFound": "Die Daten deiner Stadt konnten nicht gefunden werden.",
 
   "urbanexpansion.economy.treasury.deposited": "%s Münzen in die Stadtkasse eingezahlt.",
   "urbanexpansion.economy.treasury.withdrawn": "%s Münzen aus der Stadtkasse entnommen.",
@@ -94,9 +98,13 @@
   "urbanexpansion.ui.dashboard.stats.citizens": "Bürger: %s (%s beschäftigt)",
   "urbanexpansion.ui.dashboard.stats.businesses": "Unternehmen: %s (Gewinn: %s Münzen)",
   "urbanexpansion.ui.dashboard.chart": "Diagramm: Einnahmen vs. Ausgaben",
-  "urbanexpansion.ui.dashboard.map": "Grundstückskarte",
-  "urbanexpansion.ui.dashboard.map.buy": "Für %s Münzen kaufen",
   "urbanexpansion.ui.dashboard.loan.take": "Aufnehmen",
   "urbanexpansion.ui.dashboard.loan.repay": "Rückzahlen",
-  "urbanexpansion.ui.dashboard.button": "Stadtverwaltung"
+  "urbanexpansion.ui.dashboard.button": "Stadtverwaltung",
+
+  "urbanexpansion.ui.plots.title": "Grundstücke – %s",
+  "urbanexpansion.ui.plots.legend": "Gold = Rathaus, Braun = Gründungsgebiet, Blau = eigen (Klick zum Verkaufen), Grün = kaufbar",
+  "urbanexpansion.ui.plots.map.buy": "Für %s Münzen kaufen",
+  "urbanexpansion.ui.plots.map.sell": "Für %s Münzen verkaufen",
+  "urbanexpansion.ui.plots.button": "Grundstücke"
 }

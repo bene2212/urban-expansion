@@ -6,6 +6,7 @@ import com.urbanexpansion.city.CityManager;
 import com.urbanexpansion.config.CommonConfig;
 import com.urbanexpansion.economy.EconomyManager;
 import com.urbanexpansion.events.PlotClaimedEvent;
+import com.urbanexpansion.events.PlotSoldEvent;
 import com.urbanexpansion.save.SavedDataAccess;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
@@ -47,6 +48,16 @@ public final class PlotManager {
         NOT_ADJACENT,
         LIMIT_REACHED,
         INSUFFICIENT_FUNDS,
+        CITY_NOT_FOUND
+    }
+
+    /**
+     * Ergebnis eines Verkaufsversuchs, analog zu {@link PurchaseResult}.
+     */
+    public enum SaleResult {
+        SUCCESS,
+        NOT_OWNED,
+        CANNOT_SELL_STARTING_PLOT,
         CITY_NOT_FOUND
     }
 
@@ -306,6 +317,75 @@ public final class PlotManager {
         NeoForge.EVENT_BUS.post(new PlotClaimedEvent(plot));
 
         return PurchaseResult.SUCCESS;
+    }
+
+    /**
+     * Reine Entscheidungslogik für einen Verkaufsversuch, ohne jede Seiteneffekte oder Server-
+     * Abhängigkeit — daher unabhängig testbar, analog zu {@link #evaluatePurchase}. Nur
+     * {@link PlotStatus#OWNED} (gekaufte, nicht kostenlose Start-) Plots dürfen verkauft werden,
+     * damit ein Verkauf niemals das Gründungsgebiet einer Stadt auflösen kann.
+     */
+    public static SaleResult evaluateSale(PlotStatus status) {
+        if (status == null) {
+            return SaleResult.NOT_OWNED;
+        }
+        if (status == PlotStatus.STARTING_CITY) {
+            return SaleResult.CANNOT_SELL_STARTING_PLOT;
+        }
+        return SaleResult.SUCCESS;
+    }
+
+    /**
+     * Aktuell zu erwartende Rückerstattung beim Verkauf des Plots ({@code config:
+     * land.sellRefundShare} des ursprünglichen Kaufpreises), oder 0 falls der Plot nicht existiert
+     * oder nicht verkäuflich ist. Für die Preisanzeige VOR dem eigentlichen Verkauf gedacht (siehe
+     * {@code LandCommand#sell}, {@code ui.ServerPlotSaleHandler}), analog zu {@link #priceOf} für
+     * Käufe. Wird intern auch von {@link #sell} genutzt, damit die Formel an einer Stelle steht.
+     */
+    public static long refundOf(MinecraftServer server, PlotId plotId) {
+        Plot plot = data(server).plots().get(plotId);
+        if (plot == null || evaluateSale(plot.status()) != SaleResult.SUCCESS) {
+            return 0L;
+        }
+        return Math.round(plot.purchasePrice() * CommonConfig.LAND.sellRefundShare.get());
+    }
+
+    /**
+     * Verkauft einen zuvor gekauften Plot: gibt bei Erfolg alle {@code plotSizeChunks ×
+     * plotSizeChunks} Chunks über {@link LandManager#releaseChunk} frei, entfernt den {@link Plot}-
+     * Datensatz, zahlt eine Rückerstattung ({@code config: land.sellRefundShare} des ursprünglichen
+     * Kaufpreises) über {@link EconomyManager#deposit} und postet ein einzelnes
+     * {@link PlotSoldEvent}. Prüft absichtlich KEINE Konnektivität (ob der Verkauf die restliche
+     * Stadt in unzusammenhängende Teile zerlegen würde) — bewusste Vereinfachung für diesen
+     * Durchgang.
+     */
+    public static SaleResult sell(MinecraftServer server, CityId cityId, PlotId plotId) {
+        Optional<City> city = CityManager.byId(server, cityId);
+        if (city.isEmpty()) {
+            return SaleResult.CITY_NOT_FOUND;
+        }
+
+        Plot plot = data(server).plots().get(plotId);
+        SaleResult result = evaluateSale(plot == null ? null : plot.status());
+        if (result != SaleResult.SUCCESS) {
+            return result;
+        }
+
+        long refund = refundOf(server, plotId);
+
+        ChunkPos townHallChunk = new ChunkPos(city.get().center());
+        for (ChunkKey chunk : chunksOf(plotId, townHallChunk, city.get().plotSizeChunks())) {
+            LandManager.releaseChunk(server, chunk);
+        }
+
+        data(server).plots().remove(plotId);
+        data(server).setDirty();
+
+        EconomyManager.deposit(server, cityId, refund);
+
+        NeoForge.EVENT_BUS.post(new PlotSoldEvent(plot, refund));
+
+        return SaleResult.SUCCESS;
     }
 
     private static PlotSavedData data(MinecraftServer server) {

@@ -8,10 +8,10 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * Klick auf eine kaufbare Kachel der Grundstückskarte im {@link com.urbanexpansion.ui.WindowDashboardPage}:
+ * Klick auf eine kaufbare Kachel der Grundstückskarte im {@link com.urbanexpansion.ui.WindowPlotsPage}:
  * Plot-Position relativ zum Rathaus-Plot (Plot-Rastereinheiten, nicht Chunks — analog
  * {@link PlotInfo}/{@link PurchasablePlotInfo}). Der Server antwortet unabhängig vom Ergebnis mit
- * einem frischen {@link DashboardPayload}, damit die Karte sich sofort aktualisiert.
+ * einem frischen {@link PlotsPayload}, damit die Karte sich sofort aktualisiert.
  */
 public record RequestLandPurchasePayload(int plotDx, int plotDz) implements CustomPacketPayload {
 
