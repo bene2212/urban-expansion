@@ -166,12 +166,25 @@ public final class LandManager {
         if (EconomyManager.withdraw(server, cityId, price) != EconomyManager.TransactionResult.SUCCESS) {
             return PurchaseResult.INSUFFICIENT_FUNDS;
         }
-        LandPlot plot = record(server, cityId, chunk);
-
-        MineColoniesClaimSync.claim(server.getLevel(chunk.dimension()), chunk.pos(), cityId.colonyId());
+        LandPlot plot = claimChunk(server, cityId, chunk);
         NeoForge.EVENT_BUS.post(new LandClaimedEvent(plot));
 
         return PurchaseResult.SUCCESS;
+    }
+
+    /**
+     * Trägt einen Chunk als Grundstück von {@code city} ein und synchronisiert die MineColonies-
+     * Chunk-Claim-Capability — ohne Preis-/Limit-/Guthabenprüfung und ohne ein Event zu posten. Das
+     * Posten eines passenden Events bleibt Sache des Aufrufers: {@link #purchase} postet nach
+     * einem einzelnen Chunk-Kauf ein {@link LandClaimedEvent}, während
+     * {@code PlotManager#purchase} diese Methode neunmal (einmal je Chunk eines 3×3-Plots) aufruft
+     * und anschliessend ein einzelnes, plot-granulares {@code PlotClaimedEvent} postet, statt neun
+     * einzelner {@link LandClaimedEvent}s.
+     */
+    public static LandPlot claimChunk(MinecraftServer server, CityId cityId, ChunkKey chunk) {
+        LandPlot plot = record(server, cityId, chunk);
+        MineColoniesClaimSync.claim(server.getLevel(chunk.dimension()), chunk.pos(), cityId.colonyId());
+        return plot;
     }
 
     /**

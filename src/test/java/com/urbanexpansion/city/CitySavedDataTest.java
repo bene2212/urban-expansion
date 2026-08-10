@@ -16,8 +16,8 @@ class CitySavedDataTest {
     void roundTripsMultipleCitiesAcrossDimensions() {
         CitySavedData original = CitySavedData.create();
 
-        City overworldCity = new City(new CityId(Level.OVERWORLD, 1), UUID.randomUUID(), "Erste Stadt", new BlockPos(0, 64, 0), 500L, 1, 1L, 500L, 0L);
-        City netherCity = new City(new CityId(Level.NETHER, 1), UUID.randomUUID(), "Zweite Stadt", new BlockPos(10, 64, -10), 750L, 2, 2L, 750L, 0L);
+        City overworldCity = new City(new CityId(Level.OVERWORLD, 1), UUID.randomUUID(), "Erste Stadt", new BlockPos(0, 64, 0), 500L, 15, 15, 3, 1L, 500L, 0L);
+        City netherCity = new City(new CityId(Level.NETHER, 1), UUID.randomUUID(), "Zweite Stadt", new BlockPos(10, 64, -10), 750L, 15, 15, 3, 2L, 750L, 0L);
         original.cities().put(overworldCity.id(), overworldCity);
         original.cities().put(netherCity.id(), netherCity);
 

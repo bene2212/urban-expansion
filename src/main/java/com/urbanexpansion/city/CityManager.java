@@ -37,7 +37,9 @@ public final class CityManager {
                 name,
                 center,
                 startingCapital,
-                CommonConfig.CITY.startAreaRadiusChunks.get(),
+                CommonConfig.CITY.startingAreaWidthChunks.get(),
+                CommonConfig.CITY.startingAreaHeightChunks.get(),
+                CommonConfig.CITY.plotSizeChunks.get(),
                 System.currentTimeMillis(),
                 startingCapital,
                 0L

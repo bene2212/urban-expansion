@@ -12,13 +12,13 @@ import com.urbanexpansion.citizens.BusinessManager;
 import com.urbanexpansion.config.CommonConfig;
 import com.urbanexpansion.finance.Loan;
 import com.urbanexpansion.finance.LoanManager;
-import com.urbanexpansion.land.ChunkKey;
-import com.urbanexpansion.land.LandPlot;
-import com.urbanexpansion.land.LandManager;
+import com.urbanexpansion.land.Plot;
+import com.urbanexpansion.land.PlotId;
+import com.urbanexpansion.land.PlotManager;
 import com.urbanexpansion.network.BudgetInfo;
 import com.urbanexpansion.network.DashboardPayload;
 import com.urbanexpansion.network.PlotInfo;
-import com.urbanexpansion.network.PurchasableChunkInfo;
+import com.urbanexpansion.network.PurchasablePlotInfo;
 import com.urbanexpansion.network.StatsInfo;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -26,7 +26,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.ChunkPos;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
@@ -108,26 +107,23 @@ public final class DashboardCommand {
         }
         StatsInfo stats = new StatsInfo(citizenCount, (int) employedCount, businessCount, totalBusinessProfit);
 
-        ChunkPos townHallChunk = new ChunkPos(city.center());
-        Set<ChunkKey> ownedChunks = new LinkedHashSet<>();
+        Set<PlotId> ownedPlots = new LinkedHashSet<>();
         List<PlotInfo> plots = new ArrayList<>();
-        for (LandPlot plot : LandManager.plotsOf(server, cityId)) {
-            ownedChunks.add(plot.chunk());
-            ChunkPos pos = plot.chunk().pos();
-            plots.add(new PlotInfo(pos.x - townHallChunk.x, pos.z - townHallChunk.z));
+        for (Plot plot : PlotManager.plotsOf(server, cityId)) {
+            ownedPlots.add(plot.id());
+            plots.add(new PlotInfo(plot.id().plotDx(), plot.id().plotDz()));
         }
 
-        List<PurchasableChunkInfo> purchasableChunks = new ArrayList<>();
-        if (ownedChunks.size() < CommonConfig.LAND.maxChunksPerCity.get()) {
-            for (ChunkKey candidate : LandManager.adjacentCandidates(ownedChunks)) {
-                if (LandManager.ownerOf(server, candidate).isEmpty()) {
-                    long price = LandManager.priceOf(server, candidate, city.center());
-                    ChunkPos pos = candidate.pos();
-                    purchasableChunks.add(new PurchasableChunkInfo(pos.x - townHallChunk.x, pos.z - townHallChunk.z, price));
+        List<PurchasablePlotInfo> purchasablePlots = new ArrayList<>();
+        if (ownedPlots.size() < CommonConfig.LAND.maxPlotsPerCity.get()) {
+            for (PlotId candidate : PlotManager.adjacentCandidates(ownedPlots)) {
+                if (PlotManager.statusOf(server, candidate).isEmpty()) {
+                    long price = PlotManager.priceOf(server, candidate, city.center(), city.plotSizeChunks());
+                    purchasablePlots.add(new PurchasablePlotInfo(candidate.plotDx(), candidate.plotDz(), price));
                 }
             }
         }
 
-        return new DashboardPayload(city.name(), budget, stats, plots, purchasableChunks);
+        return new DashboardPayload(city.name(), budget, stats, plots, purchasablePlots);
     }
 }

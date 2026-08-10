@@ -21,9 +21,11 @@ import java.util.Optional;
  * {@code /urbanexpansion land buy|info} — Chat-Befehl-Zugriff auf das Grundstückssystem, gedacht
  * für Fernzugriff/Automatisierung. Der normale Weg für Spieler ist die interaktive
  * Grundstückskarte im Rathaus-Dashboard ({@code WindowDashboardPage}/{@code
- * ServerLandPurchaseHandler}) — beide Wege nutzen denselben {@link LandManager#purchase}. Bleibt
- * bewusst dünn: die eigentliche Logik steckt in {@link LandManager}, hier wird nur zwischen
- * Spieler/Chat und {@link LandManager} vermittelt.
+ * ServerLandPurchaseHandler}) — beide Wege nutzen denselben {@link PlotManager#purchase}. Bleibt
+ * bewusst dünn: die eigentliche Logik steckt in {@link PlotManager}, hier wird nur zwischen
+ * Spieler/Chat und {@link PlotManager} vermittelt. Kauft/zeigt seit der Umstellung auf das
+ * 15×15-Gründungsgebiet + 3×3-Chunk-Plot-System den Plot, der den aktuellen Spieler-Chunk enthält
+ * — nicht mehr den einzelnen Chunk.
  */
 public final class LandCommand {
 
@@ -49,14 +51,18 @@ public final class LandCommand {
         }
 
         CityId cityId = new CityId(colony.getDimension(), colony.getID());
-        ChunkKey chunk = new ChunkKey(colony.getDimension(), new ChunkPos(player.blockPosition()));
-
         Optional<City> city = CityManager.byId(source.getServer(), cityId);
-        long price = city.map(c -> LandManager.priceOf(source.getServer(), chunk, c.center())).orElse(0L);
+        if (city.isEmpty()) {
+            source.sendFailure(Component.translatable("urbanexpansion.land.buy.cityNotFound"));
+            return 0;
+        }
 
-        LandManager.PurchaseResult result = LandManager.purchase(source.getServer(), cityId, chunk);
+        PlotId plotId = plotContainingPlayer(cityId, player, city.get());
+        long price = PlotManager.priceOf(source.getServer(), plotId, city.get().center(), city.get().plotSizeChunks());
 
-        if (result == LandManager.PurchaseResult.SUCCESS) {
+        PlotManager.PurchaseResult result = PlotManager.purchase(source.getServer(), cityId, plotId);
+
+        if (result == PlotManager.PurchaseResult.SUCCESS) {
             source.sendSuccess(() -> Component.translatable("urbanexpansion.land.buy.success", price), true);
             return 1;
         }
@@ -91,12 +97,20 @@ public final class LandCommand {
             return 1;
         }
 
-        long price = LandManager.priceOf(source.getServer(), chunk, ownColony.get().center());
+        City city = ownColony.get();
+        PlotId plotId = plotContainingPlayer(city.id(), player, city);
+        long price = PlotManager.priceOf(source.getServer(), plotId, city.center(), city.plotSizeChunks());
         source.sendSuccess(() -> Component.translatable("urbanexpansion.land.info.unclaimedWithPrice", price), false);
         return 1;
     }
 
-    private static String messageKeyFor(LandManager.PurchaseResult result) {
+    private static PlotId plotContainingPlayer(CityId cityId, ServerPlayer player, City city) {
+        ChunkPos townHallChunk = new ChunkPos(city.center());
+        ChunkPos playerChunk = new ChunkPos(player.blockPosition());
+        return PlotManager.plotContaining(cityId, playerChunk, townHallChunk, city.plotSizeChunks());
+    }
+
+    private static String messageKeyFor(PlotManager.PurchaseResult result) {
         return switch (result) {
             case ALREADY_OWNED -> "urbanexpansion.land.buy.alreadyOwned";
             case NOT_ADJACENT -> "urbanexpansion.land.buy.notAdjacent";

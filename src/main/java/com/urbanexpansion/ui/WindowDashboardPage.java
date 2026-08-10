@@ -19,7 +19,7 @@ import com.minecolonies.core.colony.buildings.workerbuildings.BuildingTownHall;
 import com.urbanexpansion.UrbanExpansionMod;
 import com.urbanexpansion.network.DashboardPayload;
 import com.urbanexpansion.network.PlotInfo;
-import com.urbanexpansion.network.PurchasableChunkInfo;
+import com.urbanexpansion.network.PurchasablePlotInfo;
 import com.urbanexpansion.network.RequestLandPurchasePayload;
 import com.urbanexpansion.network.RequestRepayLoanPayload;
 import com.urbanexpansion.network.RequestTakeLoanPayload;
@@ -129,11 +129,14 @@ public class WindowDashboardPage extends AbstractBuildingWindow<BuildingTownHall
     }
 
     /**
-     * Zeichnet gekaufte Grundstücke als flache Farbflächen (rein informativ) und angrenzende,
-     * kaufbare Chunks als echte Buttons mit Preis-Tooltip — Design-Prinzip: interaktive Elemente
-     * sollen auch wie Buttons aussehen, statische Flächen nicht. Ein Klick sendet
-     * {@link RequestLandPurchasePayload}; die Antwort öffnet über {@link ClientDashboardResponseHandler}
-     * ohnehin ein frisches {@link WindowDashboardPage}, die Karte aktualisiert sich also von selbst.
+     * Zeichnet besessene Plots als flache Farbflächen (rein informativ) und angrenzende,
+     * kaufbare Plots als echte Buttons mit Preis-Tooltip — Design-Prinzip: interaktive Elemente
+     * sollen auch wie Buttons aussehen, statische Flächen nicht. Eine Kachel repräsentiert seit
+     * der Umstellung auf das 15×15-Gründungsgebiet + 3×3-Chunk-Plot-System einen ganzen Plot, kein
+     * einzelner Chunk mehr (das Rendering selbst ist unverändert, da es ohnehin nur mit
+     * relativen Rasterkoordinaten arbeitet). Ein Klick sendet {@link RequestLandPurchasePayload};
+     * die Antwort öffnet über {@link ClientDashboardResponseHandler} ohnehin ein frisches
+     * {@link WindowDashboardPage}, die Karte aktualisiert sich also von selbst.
      */
     private void renderMap(View mapArea, DashboardPayload payload) {
         int centerX = mapArea.getWidth() / 2;
@@ -151,15 +154,15 @@ public class WindowDashboardPage extends AbstractBuildingWindow<BuildingTownHall
             }
         }
 
-        for (PurchasableChunkInfo candidate : payload.purchasableChunks()) {
-            int cellX = centerX + candidate.dx() * step - MAP_CELL_SIZE / 2;
-            int cellY = centerY + candidate.dz() * step - MAP_CELL_SIZE / 2;
+        for (PurchasablePlotInfo candidate : payload.purchasablePlots()) {
+            int cellX = centerX + candidate.plotDx() * step - MAP_CELL_SIZE / 2;
+            int cellY = centerY + candidate.plotDz() * step - MAP_CELL_SIZE / 2;
 
             ButtonImage buyButton = new ButtonImage();
             buyButton.setPosition(cellX, cellY);
             buyButton.setSize(MAP_CELL_SIZE, MAP_CELL_SIZE);
             buyButton.setHandler(ignored -> PacketDistributor.sendToServer(
-                    new RequestLandPurchasePayload(candidate.dx(), candidate.dz())));
+                    new RequestLandPurchasePayload(candidate.plotDx(), candidate.plotDz())));
             mapArea.addChild(buyButton);
             // Tooltip muss NACH addChild gebaut werden, siehe TownHallDashboardTabInjector.
             PaneBuilders.singleLineTooltip(

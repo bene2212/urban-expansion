@@ -18,7 +18,7 @@ import java.util.List;
  * Kredit), damit die Anzeige nach jeder Änderung aktuell bleibt.
  */
 public record DashboardPayload(String cityName, BudgetInfo budget, StatsInfo stats, List<PlotInfo> plots,
-                                List<PurchasableChunkInfo> purchasableChunks)
+                                List<PurchasablePlotInfo> purchasablePlots)
         implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<DashboardPayload> TYPE =
@@ -27,15 +27,15 @@ public record DashboardPayload(String cityName, BudgetInfo budget, StatsInfo sta
     private static final StreamCodec<ByteBuf, List<PlotInfo>> PLOT_LIST_CODEC =
             ByteBufCodecs.<ByteBuf, PlotInfo, List<PlotInfo>>collection(ArrayList::new, PlotInfo.STREAM_CODEC);
 
-    private static final StreamCodec<ByteBuf, List<PurchasableChunkInfo>> PURCHASABLE_LIST_CODEC =
-            ByteBufCodecs.<ByteBuf, PurchasableChunkInfo, List<PurchasableChunkInfo>>collection(ArrayList::new, PurchasableChunkInfo.STREAM_CODEC);
+    private static final StreamCodec<ByteBuf, List<PurchasablePlotInfo>> PURCHASABLE_LIST_CODEC =
+            ByteBufCodecs.<ByteBuf, PurchasablePlotInfo, List<PurchasablePlotInfo>>collection(ArrayList::new, PurchasablePlotInfo.STREAM_CODEC);
 
     public static final StreamCodec<ByteBuf, DashboardPayload> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.STRING_UTF8, DashboardPayload::cityName,
             BudgetInfo.STREAM_CODEC, DashboardPayload::budget,
             StatsInfo.STREAM_CODEC, DashboardPayload::stats,
             PLOT_LIST_CODEC, DashboardPayload::plots,
-            PURCHASABLE_LIST_CODEC, DashboardPayload::purchasableChunks,
+            PURCHASABLE_LIST_CODEC, DashboardPayload::purchasablePlots,
             DashboardPayload::new
     );
 

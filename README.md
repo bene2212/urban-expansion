@@ -21,18 +21,26 @@ Umgesetzt:
   `ldtteam.jfrog.io`; siehe `neoforge.mods.toml` für die Runtime-Modabhängigkeit)
 - **Stadtgründung**: Beim Platzieren eines MineColonies-Rathauses (`ColonyCreatedModEvent`)
   entsteht automatisch eine `City` mit Name, Stadtkasse/Startkapital (`config: city.startingCapital`)
-  und einem konfigurierbaren Startgebiet (`config: city.startAreaRadiusChunks`, Default 5×5 Chunks).
+  und einem konfigurierbaren Gründungsgebiet (`config: city.startingAreaWidthChunks`/
+  `.startingAreaHeightChunks`, Default 15×15 Chunks, zentriert auf den Rathaus-Chunk).
   Persistiert über `CitySavedData`/`CityManager`. Der Gründer bekommt eine Chat-Bestätigung.
-- **Grundstückssystem**: Chunks gehören Städten (`LandPlot`/`LandSavedData`/`LandManager`), müssen an
-  ein bestehendes Grundstück angrenzen (Limit `config: land.maxChunksPerCity`). Der normale Weg ist
-  die interaktive Grundstückskarte im Rathaus-Dashboard: angrenzende, noch nicht gekaufte Chunks
-  erscheinen dort als anklickbare Kacheln mit Preis-Tooltip, ein Klick kauft sofort und aktualisiert
-  Karte/Budget direkt (`RequestLandPurchasePayload`/`ServerLandPurchaseHandler`). `/urbanexpansion
-  land buy|info` bleiben als Chat-Befehl-Alternative bestehen — beide Wege nutzen denselben
-  `LandManager.purchase` (inklusive Claim-Sync und Event, jetzt einheitlich im Manager statt im
-  Befehl). Der automatische MineColonies-Radius wird direkt bei Gründung durch
-  `MineColoniesClaimSync` auf unser eigenes Startgebiet zurückgeführt — MineColonies-Gebäude sind
-  dadurch nur noch auf gekauften/Start-Grundstücken platzierbar.
+- **Grundstückssystem**: Die primäre, spielerseitige Kauf-/Verwaltungseinheit ist der **Plot**
+  (`config: city.plotSizeChunks`, Default 3×3 Chunks) — nicht mehr der einzelne Chunk. Das
+  15×15-Gründungsgebiet ist in 25 Start-Plots unterteilt, die einer neuen Stadt automatisch und
+  kostenlos gehören (`PlotStatus.STARTING_CITY`); außerhalb müssen Plots gekauft werden und dabei
+  orthogonal an einen bereits besessenen Plot angrenzen (Limit `config: land.maxPlotsPerCity`,
+  unabhängig von der Größe des Gründungsgebiets). `PlotManager` koordiniert dafür intern weiterhin
+  das bestehende, chunk-genaue `LandManager`/`LandPlot`/`LandSavedData`/`MineColoniesClaimSync` —
+  der Chunk bleibt reine technische Weltstruktur, Preis-/Limit-/Angrenzungsprüfungen laufen
+  ausschliesslich auf Plot-Ebene. Der normale Weg ist die interaktive Grundstückskarte im
+  Rathaus-Dashboard: angrenzende, noch nicht gekaufte Plots erscheinen dort als anklickbare
+  Kacheln mit Preis-Tooltip, ein Klick kauft sofort und aktualisiert Karte/Budget direkt
+  (`RequestLandPurchasePayload`/`ServerLandPurchaseHandler`). `/urbanexpansion land buy|info`
+  bleiben als Chat-Befehl-Alternative bestehen (wirken auf den Plot, der den aktuellen
+  Spieler-Chunk enthält) — beide Wege nutzen denselben `PlotManager.purchase` (inklusive
+  Claim-Sync je Chunk und `PlotClaimedEvent`). Der automatische MineColonies-Radius wird direkt
+  bei Gründung durch `MineColoniesClaimSync` auf unser eigenes Gründungsgebiet zurückgeführt —
+  MineColonies-Gebäude sind dadurch nur noch auf gekauften/Start-Grundstücken platzierbar.
 - **Land Value**: Jeder Chunk hat einen aus Wasser, Wald, Geländehöhe (`config:
   landValue.idealHeight`/`.heightTolerance`) und Entfernung zum Rathaus (`config:
   landValue.maxDistanceChunks`) berechneten Punktwert (`LandValueCalculator`, je Faktor gewichtet
@@ -116,8 +124,9 @@ Umgesetzt:
   anfühlt statt wie ein separates Menü — mit den von CLAUDE.md geforderten Bereichen: Budget (Kasse,
   Einnahmen/Ausgaben, offener Kredit), Statistiken (Bürger/Beschäftigte, Unternehmen/Gewinn), ein
   einfaches Balkendiagramm Einnahmen vs. Ausgaben (BlockUI-`Gradient`-Panes) und eine
-  Grundstückskarte (Raster relativ zum Rathaus-Chunk). Rein anzeigend, ohne Interaktion — Aktionen
-  laufen weiterhin über die bestehenden Befehle. Die 8. Lesezeichen-Leiste nutzt mangels freier
+  Grundstückskarte (Raster relativ zum Rathaus-Plot, eine Kachel = ein Plot). Die Kredit- und
+  Grundstücksaktionen sind direkt im Dashboard klickbar, siehe oben. Die 8. Lesezeichen-Leiste
+  nutzt mangels freier
   MineColonies-Grafik eine bestehende Textur wiederverwendet (wie MineColonies selbst es für
   Settings tut) — optisch ggf. noch nachzujustieren.
 
@@ -129,6 +138,15 @@ Grundstückskarte statt einer eigenen Seite.
 
 **Bekannte Einschränkung:** Kolonien, die vor der Installation von Urban Expansion gegründet
 wurden, bekommen (noch) keine `City` nachträglich zugeordnet (kein Backfill).
+
+**Bekannte Inkompatibilität (15×15/Plot-Umstellung):** Städte, die vor dieser Umstellung
+gegründet wurden, besitzen einzeln gekaufte Chunks, die nicht zwangsläufig auf den neuen
+3×3-Plot-Raster-Grenzen liegen. `City.load` lädt solche Städte weiterhin fehlerfrei (Fallback auf
+das alte `startAreaRadiusChunks`-Feld bzw. Config-Defaults, siehe `City#load`), aber es erfolgt
+**keine automatische Umgruppierung** ihrer Alt-Chunks in ein sauberes Plot-Raster — neue
+Plot-Käufe funktionieren für sie trotzdem (der Chunk bleibt die technische Grundlage), nur die
+Kartendarstellung/-käufe sind ab dann plot-basiert statt chunk-basiert. Für volle Konsistenz mit
+dem neuen System empfiehlt sich eine neu gegründete Stadt.
 
 ## Build
 
@@ -153,7 +171,7 @@ wurden, bekommen (noch) keine `City` nachträglich zugeordnet (kein Backfill).
 | Modul            | Verantwortung                                              | Phase   |
 |-------------------|-------------------------------------------------------------|---------|
 | `city`            | Stadt, Rathaus, Startgebiet                                  | 1       |
-| `land`            | Grundstücke (Chunks), Land Value                              | 2 / 3   |
+| `land`            | Grundstücke (Plots à 3×3 Chunks; Chunk bleibt technische Basis)| 2 / 3   |
 | `economy`         | Coins, Stadtkasse, Einnahmen/Ausgaben                          | 4       |
 | `finance`         | Bank, Kredite, Zinsen                                          | 6       |
 | `infrastructure`  | Straßen, Wasser, Strom, Effizienz                              | 7 / 8   |

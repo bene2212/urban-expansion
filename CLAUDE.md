@@ -207,7 +207,7 @@ Features:
 * Stadtname
 * Stadtkasse
 * Startkapital
-* Startgebiet (3×3 Chunks)
+* Startgebiet (15×15 Chunks, unterteilt in 25 Parzellen à 3×3 Chunks)
 
 Noch KEINE Wirtschaft.
 
@@ -219,14 +219,15 @@ Grundstückssystem
 
 Features:
 
-* Chunks besitzen
-* Chunk kaufen
-* Chunkdaten speichern
+* Parzellen (Plots, à 3×3 Chunks) besitzen
+* Plot kaufen
+* Plotdaten speichern
 * Besitz anzeigen
-* Chunklimit
-* Angrenzende Chunks erforderlich
+* Plotlimit
+* Angrenzende Plots erforderlich
 
-Radius von MineColonies ersetzen.
+Radius von MineColonies ersetzen. Der Plot ist die primäre Kauf-/Verwaltungseinheit; der einzelne
+Chunk bleibt darunter reine technische Weltstruktur (siehe Abschnitt "Grundstückssystem" unten).
 
 ---
 
@@ -384,19 +385,31 @@ Rathaus erhält:
 
 Regeln:
 
-Beim Platzieren des Rathauses erhält der Spieler automatisch ein kostenloses Startgebiet von 3×3 Chunks.
+Beim Platzieren des Rathauses erhält der Spieler automatisch ein kostenloses Startgebiet von
+15×15 Chunks (konfigurierbar), zentriert auf den Rathaus-Chunk.
+
+Dieses Gebiet ist in 25 Parzellen ("Plots") von je 3×3 Chunks (konfigurierbar) unterteilt. Der
+Plot ist die primäre, spielerseitig sichtbare und kaufbare Grundstückseinheit — für Land Value,
+Preis, Zonen, Bezirke, Stadtentwicklung und Kauf. Der einzelne Chunk bleibt darunter reine
+technische Weltstruktur (z. B. für MineColonies' eigene Chunk-Claim-Capability), nicht die
+spielerseitige Kaufeinheit.
+
+Innerhalb des Gründungsgebietes ist kein Kauf nötig: alle 25 Start-Plots gehören der Stadt
+automatisch und kostenlos.
 
 Außerhalb dieses Gebietes:
 
-Grundstücke müssen gekauft werden.
+Plots müssen gekauft werden.
 
 MineColonies-Gebäude dürfen ausschließlich auf gekauften Grundstücken errichtet werden.
 
 Normales Minecraft-Bauen bleibt erlaubt.
 
-Grundstücke müssen immer an bestehende Grundstücke angrenzen.
+Plots müssen immer orthogonal (nicht nur diagonal) an einen bereits besessenen Plot angrenzen.
 
-Die maximale Grundstückszahl ist konfigurierbar.
+Die maximale Plotzahl ist konfigurierbar, unabhängig von der Größe des kostenlosen
+Gründungsgebiets (zwei unterschiedliche Konzepte: freies Startgebiet vs. maximales
+Stadtwachstum).
 
 Optional kann sie zusätzlich vom Rathaus-Level abhängen.
 
@@ -511,7 +524,7 @@ Beispiele:
 
 * Startkapital
 * Grundstückspreise
-* Chunklimit
+* Plotlimit
 * Steuerhöhe
 * Effizienzboni
 * Infrastrukturkosten

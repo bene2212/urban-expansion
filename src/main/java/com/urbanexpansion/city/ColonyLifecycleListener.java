@@ -5,9 +5,9 @@ import com.minecolonies.api.colony.IColony;
 import com.minecolonies.api.eventbus.events.colony.ColonyCreatedModEvent;
 import com.minecolonies.api.eventbus.events.colony.ColonyDeletedModEvent;
 import com.urbanexpansion.events.CityFoundedEvent;
-import com.urbanexpansion.land.ChunkKey;
 import com.urbanexpansion.land.LandManager;
 import com.urbanexpansion.land.MineColoniesClaimSync;
+import com.urbanexpansion.land.PlotManager;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -52,18 +52,16 @@ public final class ColonyLifecycleListener {
     }
 
     /**
-     * Ersetzt den automatischen MineColonies-Radius durch unser eigenes Startgebiet: beansprucht
-     * {@code city.startAreaChunks()} als kostenlose Grundstücke, und gibt alles frei, was
+     * Ersetzt den automatischen MineColonies-Radius durch unser eigenes Gründungsgebiet:
+     * beansprucht {@code city.startAreaChunks()} (aufgeteilt in Plots, siehe
+     * {@link PlotManager#grantStartingArea}) als kostenlose Grundstücke, und gibt alles frei, was
      * MineColonies bei der Gründung selbst automatisch mitbeansprucht hat, aber außerhalb davon
      * liegt (siehe {@link MineColoniesClaimSync#chunksClaimedBy}).
      */
     private static void reconcileStartArea(MinecraftServer server, ServerLevel level, IColony colony, City city) {
         Set<ChunkPos> startArea = city.startAreaChunks();
 
-        for (ChunkPos pos : startArea) {
-            LandManager.grantFree(server, city.id(), new ChunkKey(colony.getDimension(), pos));
-            MineColoniesClaimSync.claim(level, pos, colony.getID());
-        }
+        PlotManager.grantStartingArea(server, level, city);
 
         Set<ChunkPos> autoClaimed = new HashSet<>(MineColoniesClaimSync.chunksClaimedBy(level, colony.getID()));
         autoClaimed.removeAll(startArea);
@@ -77,6 +75,7 @@ public final class ColonyLifecycleListener {
         CityId id = new CityId(colony.getDimension(), colony.getID());
         MinecraftServer server = server(colony);
         LandManager.releaseAll(server, id);
+        PlotManager.releaseAll(server, id);
         CityManager.remove(server, id);
     }
 

@@ -16,20 +16,21 @@ class CityTest {
 
     private static City exampleCity() {
         CityId id = new CityId(Level.OVERWORLD, 1);
-        return new City(id, UUID.randomUUID(), "Beispielstadt", new BlockPos(100, 64, 100), 500L, 1, 12345L, 500L, 0L);
+        return new City(id, UUID.randomUUID(), "Beispielstadt", new BlockPos(100, 64, 100), 500L, 15, 15, 3, 12345L, 500L, 0L);
     }
 
     @Test
-    void startAreaChunksCoversA3x3AreaForRadiusOne() {
+    void startAreaChunksCoversA15x15AreaByDefault() {
         City city = exampleCity();
 
         Set<ChunkPos> chunks = city.startAreaChunks();
 
-        assertEquals(9, chunks.size());
+        assertEquals(225, chunks.size());
         ChunkPos center = new ChunkPos(city.center());
         assertTrue(chunks.contains(center));
-        assertTrue(chunks.contains(new ChunkPos(center.x - 1, center.z - 1)));
-        assertTrue(chunks.contains(new ChunkPos(center.x + 1, center.z + 1)));
+        assertTrue(chunks.contains(new ChunkPos(center.x - 7, center.z - 7)));
+        assertTrue(chunks.contains(new ChunkPos(center.x + 7, center.z + 7)));
+        assertTrue(!chunks.contains(new ChunkPos(center.x + 8, center.z)));
     }
 
     @Test
@@ -44,10 +45,32 @@ class CityTest {
         assertEquals(original.name(), loaded.name());
         assertEquals(original.center(), loaded.center());
         assertEquals(original.treasuryBalance(), loaded.treasuryBalance());
-        assertEquals(original.startAreaRadiusChunks(), loaded.startAreaRadiusChunks());
+        assertEquals(original.startingAreaWidthChunks(), loaded.startingAreaWidthChunks());
+        assertEquals(original.startingAreaHeightChunks(), loaded.startingAreaHeightChunks());
+        assertEquals(original.plotSizeChunks(), loaded.plotSizeChunks());
         assertEquals(original.foundedAt(), loaded.foundedAt());
         assertEquals(original.totalIncome(), loaded.totalIncome());
         assertEquals(original.totalExpenses(), loaded.totalExpenses());
+    }
+
+    @Test
+    void loadFallsBackToLegacyRadiusWhenNewFieldsAreMissing() {
+        CompoundTag tag = new CompoundTag();
+        tag.put("id", new CityId(Level.OVERWORLD, 1).save(new CompoundTag()));
+        tag.putUUID("owner", UUID.randomUUID());
+        tag.putString("name", "Alte Stadt");
+        tag.putLong("center", new BlockPos(0, 64, 0).asLong());
+        tag.putLong("treasury", 500L);
+        tag.putInt("startAreaRadiusChunks", 2);
+        tag.putLong("foundedAt", 1L);
+        tag.putLong("totalIncome", 500L);
+        tag.putLong("totalExpenses", 0L);
+
+        City loaded = City.load(tag, null);
+
+        assertEquals(5, loaded.startingAreaWidthChunks());
+        assertEquals(5, loaded.startingAreaHeightChunks());
+        assertEquals(1, loaded.plotSizeChunks());
     }
 
     @Test

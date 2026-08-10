@@ -65,11 +65,16 @@ public final class CommonConfig {
     }
 
     /**
-     * Einstellungen zur Stadtgründung (Phase 1).
+     * Einstellungen zur Stadtgründung (Phase 1) und zum kostenlosen Gründungsgebiet
+     * (15x15-Chunks/3x3-Chunk-Plots-Umstellung). Breite/Höhe sollten ein ungerades Vielfaches von
+     * {@link #plotSizeChunks} sein, damit das Rathaus mittig im Zentrums-Plot liegt (Default
+     * 15x15 mit Plotgröße 3 ergibt exakt 5x5 = 25 Plots, Rathaus-Chunk mittig im Zentrums-Plot).
      */
     public static final class CityConfig {
         public final ModConfigSpec.LongValue startingCapital;
-        public final ModConfigSpec.IntValue startAreaRadiusChunks;
+        public final ModConfigSpec.IntValue startingAreaWidthChunks;
+        public final ModConfigSpec.IntValue startingAreaHeightChunks;
+        public final ModConfigSpec.IntValue plotSizeChunks;
 
         CityConfig(ModConfigSpec.Builder builder) {
             builder.comment("Einstellungen zur Stadtgründung").push("city");
@@ -78,10 +83,20 @@ public final class CommonConfig {
                     .comment("Startkapital der Stadtkasse bei Stadtgründung.")
                     .defineInRange("startingCapital", 500L, 0L, Long.MAX_VALUE);
 
-            startAreaRadiusChunks = builder
-                    .comment("Radius (in Chunks) des kostenlosen Startgebiets um das Rathaus. " +
-                            "2 ergibt ein 5x5-Chunk-Gebiet.")
-                    .defineInRange("startAreaRadiusChunks", 2, 0, 16);
+            startingAreaWidthChunks = builder
+                    .comment("Breite (in Chunks) des kostenlosen Gründungsgebiets um das Rathaus. Sollte ein " +
+                            "ungerades Vielfaches von plotSizeChunks sein.")
+                    .defineInRange("startingAreaWidthChunks", 15, 1, 999);
+
+            startingAreaHeightChunks = builder
+                    .comment("Höhe (in Chunks) des kostenlosen Gründungsgebiets um das Rathaus. Sollte ein " +
+                            "ungerades Vielfaches von plotSizeChunks sein.")
+                    .defineInRange("startingAreaHeightChunks", 15, 1, 999);
+
+            plotSizeChunks = builder
+                    .comment("Kantenlänge (in Chunks) einer Stadtparzelle (Plot). Die kaufbare/verwaltete " +
+                            "Grundstückseinheit ist der Plot, nicht der einzelne Chunk.")
+                    .defineInRange("plotSizeChunks", 3, 1, 32);
 
             builder.pop();
         }
@@ -92,13 +107,20 @@ public final class CommonConfig {
      */
     public static final class LandConfig {
         public final ModConfigSpec.IntValue maxChunksPerCity;
+        public final ModConfigSpec.IntValue maxPlotsPerCity;
 
         LandConfig(ModConfigSpec.Builder builder) {
             builder.comment("Einstellungen zum Grundstückssystem").push("land");
 
             maxChunksPerCity = builder
-                    .comment("Maximale Anzahl an Chunks (inkl. Startgebiet), die eine Stadt besitzen darf.")
+                    .comment("Maximale Anzahl an Chunks, die LandManager#purchase direkt (Chunk-genau, ohne " +
+                            "Plot-System) zulässt. Von der normalen Spieler-Kaufaktion nicht mehr genutzt " +
+                            "(siehe maxPlotsPerCity), bleibt für direkte Chunk-Operationen erhalten.")
                     .defineInRange("maxChunksPerCity", 64, 1, Integer.MAX_VALUE);
+
+            maxPlotsPerCity = builder
+                    .comment("Maximale Anzahl an Plots (a 3x3 Chunks, inkl. Gründungsgebiet), die eine Stadt besitzen darf.")
+                    .defineInRange("maxPlotsPerCity", 30, 1, Integer.MAX_VALUE);
 
             builder.pop();
         }

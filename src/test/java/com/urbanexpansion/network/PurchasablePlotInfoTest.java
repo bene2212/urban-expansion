@@ -6,15 +6,15 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-class PurchasableChunkInfoTest {
+class PurchasablePlotInfoTest {
 
     @Test
     void roundTripsThroughStreamCodec() {
-        PurchasableChunkInfo original = new PurchasableChunkInfo(-2, 3, 425L);
+        PurchasablePlotInfo original = new PurchasablePlotInfo(-2, 3, 425L);
         ByteBuf buffer = Unpooled.buffer();
 
-        PurchasableChunkInfo.STREAM_CODEC.encode(buffer, original);
-        PurchasableChunkInfo decoded = PurchasableChunkInfo.STREAM_CODEC.decode(buffer);
+        PurchasablePlotInfo.STREAM_CODEC.encode(buffer, original);
+        PurchasablePlotInfo decoded = PurchasablePlotInfo.STREAM_CODEC.decode(buffer);
 
         assertEquals(original, decoded);
     }

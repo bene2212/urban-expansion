@@ -1,5 +1,6 @@
 package com.urbanexpansion.city;
 
+import com.urbanexpansion.config.CommonConfig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -25,25 +26,32 @@ public final class City {
     private final long foundedAt;
 
     /**
-     * Anzahl Chunks um {@link #center}, die bei Gründung kostenlos gehören (Radius 1 = 3×3).
-     * Wird bei Gründung aus der Konfiguration übernommen und danach nicht mehr verändert, damit
-     * spätere Config-Änderungen bereits gegründete Städte nicht nachträglich verkleinern.
+     * Größe des kostenlosen Gründungsgebiets (Breite/Höhe in Chunks, z. B. 15x15) und die
+     * Kantenlänge einer Stadtparzelle (Plot, z. B. 3 Chunks) — siehe {@code
+     * com.urbanexpansion.land.PlotManager}. Werden bei Gründung aus der Konfiguration
+     * übernommen und danach nicht mehr verändert, damit spätere Config-Änderungen bereits
+     * gegründete Städte nicht nachträglich verkleinern oder ihr Plot-Raster verschieben.
      */
-    private final int startAreaRadiusChunks;
+    private final int startingAreaWidthChunks;
+    private final int startingAreaHeightChunks;
+    private final int plotSizeChunks;
 
     private String name;
     private long treasuryBalance;
     private long totalIncome;
     private long totalExpenses;
 
-    public City(CityId id, UUID owner, String name, BlockPos center, long treasuryBalance, int startAreaRadiusChunks,
+    public City(CityId id, UUID owner, String name, BlockPos center, long treasuryBalance,
+                int startingAreaWidthChunks, int startingAreaHeightChunks, int plotSizeChunks,
                 long foundedAt, long totalIncome, long totalExpenses) {
         this.id = id;
         this.owner = owner;
         this.name = name;
         this.center = center;
         this.treasuryBalance = treasuryBalance;
-        this.startAreaRadiusChunks = startAreaRadiusChunks;
+        this.startingAreaWidthChunks = startingAreaWidthChunks;
+        this.startingAreaHeightChunks = startingAreaHeightChunks;
+        this.plotSizeChunks = plotSizeChunks;
         this.foundedAt = foundedAt;
         this.totalIncome = totalIncome;
         this.totalExpenses = totalExpenses;
@@ -100,8 +108,22 @@ public final class City {
         totalExpenses += amount;
     }
 
-    public int startAreaRadiusChunks() {
-        return startAreaRadiusChunks;
+    public int startingAreaWidthChunks() {
+        return startingAreaWidthChunks;
+    }
+
+    public int startingAreaHeightChunks() {
+        return startingAreaHeightChunks;
+    }
+
+    /**
+     * Kantenlänge (in Chunks) einer Stadtparzelle dieser Stadt — der zur Gründungszeit
+     * eingefrorene Snapshot von {@code config: city.plotSizeChunks}, siehe
+     * {@code com.urbanexpansion.land.PlotManager} für die Chunk↔Plot-Umrechnung, die darauf
+     * aufbaut.
+     */
+    public int plotSizeChunks() {
+        return plotSizeChunks;
     }
 
     public long foundedAt() {
@@ -109,14 +131,17 @@ public final class City {
     }
 
     /**
-     * Das kostenlose Startgebiet als Menge von Chunks: ein Quadrat aus
-     * {@code (2 * startAreaRadiusChunks + 1)}² Chunks um {@link #center}.
+     * Das kostenlose Gründungsgebiet als Menge von Chunks: ein Rechteck aus
+     * {@link #startingAreaWidthChunks} × {@link #startingAreaHeightChunks} Chunks um
+     * {@link #center}, das Rathaus-Chunk liegt mittig (bei ungerader Breite/Höhe exakt mittig).
      */
     public Set<ChunkPos> startAreaChunks() {
         ChunkPos centerChunk = new ChunkPos(center);
+        int halfWidth = startingAreaWidthChunks / 2;
+        int halfHeight = startingAreaHeightChunks / 2;
         Set<ChunkPos> chunks = new HashSet<>();
-        for (int dx = -startAreaRadiusChunks; dx <= startAreaRadiusChunks; dx++) {
-            for (int dz = -startAreaRadiusChunks; dz <= startAreaRadiusChunks; dz++) {
+        for (int dx = -halfWidth; dx <= halfWidth; dx++) {
+            for (int dz = -halfHeight; dz <= halfHeight; dz++) {
                 chunks.add(new ChunkPos(centerChunk.x + dx, centerChunk.z + dz));
             }
         }
@@ -128,10 +153,15 @@ public final class City {
     private static final String KEY_NAME = "name";
     private static final String KEY_CENTER = "center";
     private static final String KEY_TREASURY = "treasury";
-    private static final String KEY_START_AREA_RADIUS = "startAreaRadiusChunks";
+    private static final String KEY_STARTING_AREA_WIDTH = "startingAreaWidthChunks";
+    private static final String KEY_STARTING_AREA_HEIGHT = "startingAreaHeightChunks";
+    private static final String KEY_PLOT_SIZE = "plotSizeChunks";
     private static final String KEY_FOUNDED_AT = "foundedAt";
     private static final String KEY_TOTAL_INCOME = "totalIncome";
     private static final String KEY_TOTAL_EXPENSES = "totalExpenses";
+
+    /** NBT-Schlüssel des alten, radiusbasierten Startgebiets (vor der 15x15/Plot-Umstellung). */
+    private static final String KEY_LEGACY_START_AREA_RADIUS = "startAreaRadiusChunks";
 
     public CompoundTag save(CompoundTag tag) {
         tag.put(KEY_ID, id.save(new CompoundTag()));
@@ -139,22 +169,52 @@ public final class City {
         tag.putString(KEY_NAME, name);
         tag.putLong(KEY_CENTER, center.asLong());
         tag.putLong(KEY_TREASURY, treasuryBalance);
-        tag.putInt(KEY_START_AREA_RADIUS, startAreaRadiusChunks);
+        tag.putInt(KEY_STARTING_AREA_WIDTH, startingAreaWidthChunks);
+        tag.putInt(KEY_STARTING_AREA_HEIGHT, startingAreaHeightChunks);
+        tag.putInt(KEY_PLOT_SIZE, plotSizeChunks);
         tag.putLong(KEY_FOUNDED_AT, foundedAt);
         tag.putLong(KEY_TOTAL_INCOME, totalIncome);
         tag.putLong(KEY_TOTAL_EXPENSES, totalExpenses);
         return tag;
     }
 
+    /**
+     * Lädt eine Stadt aus NBT. Städte, die vor der 15x15/Plot-Umstellung gegründet wurden, haben
+     * nur das alte {@link #KEY_LEGACY_START_AREA_RADIUS}-Feld — daraus wird ein äquivalentes
+     * Breite/Höhe-Gebiet abgeleitet (Plotgröße 1, d. h. jeder Chunk bleibt sein eigener Plot),
+     * damit solche Städte weiterhin ladbar bleiben, ohne rückwirkend Chunks zu verlieren. Eine
+     * automatische Umgruppierung bereits einzeln gekaufter Chunks in ein sauberes 3x3-Plot-Raster
+     * erfolgt bewusst nicht (siehe README) — für volle Konsistenz mit dem neuen System wird eine
+     * neu gegründete Stadt empfohlen.
+     */
     public static City load(CompoundTag tag, HolderLookup.Provider registries) {
         CityId id = CityId.load(tag.getCompound(KEY_ID));
+
+        int width;
+        int height;
+        int plotSize;
+        if (tag.contains(KEY_STARTING_AREA_WIDTH)) {
+            width = tag.getInt(KEY_STARTING_AREA_WIDTH);
+            height = tag.getInt(KEY_STARTING_AREA_HEIGHT);
+            plotSize = tag.getInt(KEY_PLOT_SIZE);
+        } else if (tag.contains(KEY_LEGACY_START_AREA_RADIUS)) {
+            int legacyRadius = tag.getInt(KEY_LEGACY_START_AREA_RADIUS);
+            width = 2 * legacyRadius + 1;
+            height = width;
+            plotSize = 1;
+        } else {
+            width = CommonConfig.CITY.startingAreaWidthChunks.getDefault();
+            height = CommonConfig.CITY.startingAreaHeightChunks.getDefault();
+            plotSize = CommonConfig.CITY.plotSizeChunks.getDefault();
+        }
+
         return new City(
                 id,
                 tag.getUUID(KEY_OWNER),
                 tag.getString(KEY_NAME),
                 BlockPos.of(tag.getLong(KEY_CENTER)),
                 tag.getLong(KEY_TREASURY),
-                tag.getInt(KEY_START_AREA_RADIUS),
+                width, height, plotSize,
                 tag.getLong(KEY_FOUNDED_AT),
                 tag.getLong(KEY_TOTAL_INCOME),
                 tag.getLong(KEY_TOTAL_EXPENSES)
