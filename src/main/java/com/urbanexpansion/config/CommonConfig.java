@@ -106,27 +106,35 @@ public final class CommonConfig {
      * Einstellungen zum Grundstückssystem (Phase 2).
      */
     public static final class LandConfig {
-        public final ModConfigSpec.IntValue maxChunksPerCity;
         public final ModConfigSpec.IntValue maxPlotsPerCity;
+        public final ModConfigSpec.IntValue plotsPerTownHallLevel;
         public final ModConfigSpec.DoubleValue sellRefundShare;
+        public final ModConfigSpec.IntValue mapViewRadiusChunks;
 
         LandConfig(ModConfigSpec.Builder builder) {
             builder.comment("Einstellungen zum Grundstückssystem").push("land");
 
-            maxChunksPerCity = builder
-                    .comment("Maximale Anzahl an Chunks, die LandManager#purchase direkt (Chunk-genau, ohne " +
-                            "Plot-System) zulässt. Von der normalen Spieler-Kaufaktion nicht mehr genutzt " +
-                            "(siehe maxPlotsPerCity), bleibt für direkte Chunk-Operationen erhalten.")
-                    .defineInRange("maxChunksPerCity", 64, 1, Integer.MAX_VALUE);
-
             maxPlotsPerCity = builder
-                    .comment("Maximale Anzahl an Plots (a 3x3 Chunks, inkl. Gründungsgebiet), die eine Stadt besitzen darf.")
+                    .comment("Maximale Anzahl an Plots (a 3x3 Chunks, inkl. Gründungsgebiet), die eine Stadt bei " +
+                            "Rathaus-Level 1 besitzen darf (siehe plotsPerTownHallLevel für den Bonus höherer Level).")
                     .defineInRange("maxPlotsPerCity", 30, 1, Integer.MAX_VALUE);
+
+            plotsPerTownHallLevel = builder
+                    .comment("Zusätzliche Plots, die eine Stadt je Rathaus-Level oberhalb von Level 1 besitzen " +
+                            "darf (CLAUDE.md: Plotlimit kann optional vom Rathaus-Level abhängen). 0 deaktiviert " +
+                            "die Abhängigkeit — dann gilt ausschliesslich maxPlotsPerCity.")
+                    .defineInRange("plotsPerTownHallLevel", 5, 0, 1000);
 
             sellRefundShare = builder
                     .comment("Anteil (0.0-1.0) des ursprünglichen Kaufpreises, der beim Verkauf eines Plots " +
                             "zurückerstattet wird. Verhindert verlustfreies Kauf/Verkauf-Hin-und-Her.")
                     .defineInRange("sellRefundShare", 0.5, 0.0, 1.0);
+
+            mapViewRadiusChunks = builder
+                    .comment("Zusätzlicher Rand (in Chunks) über die Stadt hinaus, den die interaktive Grundstückskarte " +
+                            "abdeckt (frei pan-/zoombar innerhalb dieses Bereichs, siehe WindowPlotsPage). Rein " +
+                            "kartografischer Wert, kein Balance-Wert — beeinflusst weder Preis noch Kaufbarkeit.")
+                    .defineInRange("mapViewRadiusChunks", 12, 1, 200);
 
             builder.pop();
         }
@@ -142,11 +150,13 @@ public final class CommonConfig {
         public final ModConfigSpec.IntValue forestWeight;
         public final ModConfigSpec.IntValue heightWeight;
         public final ModConfigSpec.IntValue distanceWeight;
+        public final ModConfigSpec.IntValue roadWeight;
         public final ModConfigSpec.IntValue idealHeight;
         public final ModConfigSpec.IntValue heightTolerance;
         public final ModConfigSpec.IntValue maxDistanceChunks;
         public final ModConfigSpec.LongValue coinsPerLandValuePoint;
         public final ModConfigSpec.LongValue minPrice;
+        public final ModConfigSpec.IntValue refreshIntervalTicks;
 
         LandValueConfig(ModConfigSpec.Builder builder) {
             builder.comment("Einstellungen zum Land Value (beeinflusst den Grundstückspreis)").push("landValue");
@@ -163,6 +173,10 @@ public final class CommonConfig {
             distanceWeight = builder
                     .comment("Maximale Land-Value-Punkte für Nähe zum Rathaus.")
                     .defineInRange("distanceWeight", 50, 0, 1000);
+            roadWeight = builder
+                    .comment("Land-Value-Punkte, wenn der Chunk Zugang zu einer Straße hat (config: " +
+                            "infrastructure.roadBlocks). 0 deaktiviert den Straßeneinfluss auf den Preis.")
+                    .defineInRange("roadWeight", 20, 0, 1000);
 
             idealHeight = builder
                     .comment("Geländehöhe (Y), die den vollen Höhen-Punktwert ergibt.")
@@ -181,6 +195,12 @@ public final class CommonConfig {
             minPrice = builder
                     .comment("Mindestpreis eines Chunks, unabhängig vom Land Value.")
                     .defineInRange("minPrice", 50L, 0L, Long.MAX_VALUE);
+
+            refreshIntervalTicks = builder
+                    .comment("Intervall (Ticks), in dem der gespeicherte Land Value jedes Plots anhand des " +
+                            "aktuellen Geländes neu berechnet wird (siehe LandValueRefreshManager) — ohne das " +
+                            "würde der einmalig bei Kauf/Gründung berechnete Wert dauerhaft veralten.")
+                    .defineInRange("refreshIntervalTicks", 24000, 200, Integer.MAX_VALUE);
 
             builder.pop();
         }

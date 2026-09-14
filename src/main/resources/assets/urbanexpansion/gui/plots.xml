@@ -1,10 +1,31 @@
-<window size="524 243">
-
-    <layout source="minecolonies:gui/townhall/windowtownhall.xml"/>
-
-    <text id="plotsTitle" pos="100 15" size="300 11" color="black"/>
-    <text id="plotsLegend" pos="100 28" size="340 11" color="black" label="$(urbanexpansion.ui.plots.legend)"/>
-
-    <view id="mapArea" pos="175 46" size="190 190"/>
-
+<window size="808 487">
+    <!-- The full, mouse-transparent book is inserted above the map at child index 1. -->
+    <zoomdragview id="mapArea" pos="65 92" size="335 310" zoomfactor="1.15" minscale="1" maxscale="4"/>
+    <view id="plotsTitleMask" pos="184 43" size="145 17"/>
+    <text id="plotsTitle" pos="184 43" size="145 17" color="white" textalign="MIDDLE"/>
+    <view id="plotsSubtitleMask" pos="221 71" size="72 12"/>
+    <text id="plotsSubtitle" pos="221 71" size="72 12" color="black" textalign="MIDDLE"/>
+    <view id="detailHeaderMask" pos="539 45" size="133 23"/>
+    <text id="detailsHeader" pos="540 48" size="130 18" color="black"/>
+    <view id="detailPreview" pos="437 94" size="134 137"/>
+    <text id="detailPlaceholder" pos="442 108" size="124 100" color="black" label="$(urbanexpansion.ui.plots.detail.placeholder)"/>
+    <!-- One value column to the right of the printed icons, vertically aligned with labels. -->
+    <text id="detailSizeValue" pos="674 100" size="64 16" color="black" textscale="0.9"/>
+    <text id="detailTerrainValue" pos="674 123" size="64 16" color="black" textscale="0.9"/>
+    <text id="detailLocationValue" pos="674 146" size="64 16" color="black" textscale="0.9"/>
+    <text id="detailDistanceValue" pos="674 169" size="64 16" color="black" textscale="0.9"/>
+    <text id="detailZoningValue" pos="674 192" size="64 16" color="black" textscale="0.9"/>
+    <!-- Only cover the template's unconditional green check, not the labels and icons. -->
+    <view id="requirementsCheckMask" pos="726 212" size="15 13"/>
+    <text id="detailRequirementsValue" pos="674 215" size="64 16" color="black" textscale="0.9"/>
+    <view id="descriptionMask" pos="481 282" size="242 48"/>
+    <text id="detailFeature1" pos="485 285" size="238 12" color="black"/>
+    <text id="detailFeature2" pos="485 300" size="238 12" color="black"/>
+    <text id="detailFeature3" pos="485 315" size="238 12" color="black"/>
+    <view id="priceMask" pos="492 364" size="50 20"/>
+    <text id="detailPrice" pos="491 365" size="53 20" color="black" textscale="1.2"/>
+    <view id="buttonLabelMask" pos="647 357" size="85 22"/>
+    <button id="detailConfirmButton" pos="649 355" size="84 25" source="urbanexpansion:textures/gui/transparent.png"/>
+    <text id="detailStartingHint" pos="440 399" size="285 27" color="black" label="$(urbanexpansion.ui.plots.detail.startingHint)"/>
+    <view id="navRail" pos="6 141" size="54 245"/>
 </window>

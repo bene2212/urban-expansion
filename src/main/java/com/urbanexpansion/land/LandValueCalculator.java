@@ -1,16 +1,30 @@
 package com.urbanexpansion.land;
 
 import com.urbanexpansion.config.CommonConfig;
+import com.urbanexpansion.infrastructure.SupplyCalculator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
 
+import java.util.Set;
+
 /**
- * Berechnet den Land Value eines Chunks: Wasser, Wald, Geländehöhe und Entfernung zum Rathaus
- * (siehe CLAUDE.md Phase 3). Weitere Faktoren (Infrastruktur, Industrie, ...) kommen erst mit den
- * jeweiligen späteren Systemen dazu.
+ * Berechnet den Land Value eines Chunks: Wasser, Wald, Geländehöhe, Entfernung zum Rathaus und
+ * Straßenanschluss (siehe CLAUDE.md Phase 3). Weitere Faktoren (Industrie, Verschmutzung, Lärm,
+ * Kriminalität, Parks, Bildung, ...) kommen erst mit den jeweiligen späteren Systemen dazu, die es
+ * noch nicht gibt.
+ *
+ * <p>Straßenerkennung nutzt bewusst {@link SupplyCalculator} (das bereits für die Effizienz-
+ * Versorgungslage existiert, siehe {@code InfrastructureManager}) statt einer eigenen zweiten
+ * Implementierung — schließt damit den in CLAUDE.md gezeichneten Kreislauf "Straßen → ... → mehr
+ * Steuern" auch für den Preis/die Grundsteuer, nicht nur für die Gebäude-Effizienz. Das ist die
+ * einzige Stelle, an der das {@code land}-Modul auf {@code infrastructure} zugreift — bewusst nur
+ * auf den abhängigkeitsfreien {@link SupplyCalculator} (keine {@code land}-Kenntnis dort), nicht
+ * auf {@code InfrastructureManager} (das seinerseits von {@code land} abhängt) — sonst entstünde
+ * eine gegenseitige Modul-Abhängigkeit.</p>
  *
  * <p>Bewusst in einen reinen Bewertungsteil ({@link #score}, ohne Weltzugriff, unabhängig
  * testbar) und einen Chunk-scannenden Teil ({@link #calculate}) getrennt.</p>
@@ -29,9 +43,19 @@ public final class LandValueCalculator {
     /**
      * Punkte pro Land-Value-Faktor.
      */
-    public record Score(int waterPoints, int forestPoints, int heightPoints, int distancePoints) {
+    public record Score(int waterPoints, int forestPoints, int heightPoints, int distancePoints, int roadPoints) {
         public int total() {
-            return waterPoints + forestPoints + heightPoints + distancePoints;
+            return waterPoints + forestPoints + heightPoints + distancePoints + roadPoints;
+        }
+
+        /** Faktorweise Summe zweier Scores — für {@link PlotManager#scoreOf}, das den Score über
+         * alle Chunks eines Plots aufsummiert (analog zu {@link PlotManager#priceOf}, das denselben
+         * Chunk-Satz zu einem einzelnen Münzpreis verdichtet). */
+        public Score plus(Score other) {
+            return new Score(
+                    waterPoints + other.waterPoints, forestPoints + other.forestPoints, heightPoints + other.heightPoints,
+                    distancePoints + other.distancePoints, roadPoints + other.roadPoints
+            );
         }
     }
 
@@ -46,9 +70,10 @@ public final class LandValueCalculator {
      * @param forestFraction Anteil (0.0–1.0) der abgetasteten Spalten mit Laub in der Nähe
      * @param groundHeight   durchschnittliche Geländehöhe (Y), ohne Wasser
      * @param distanceBlocks 2D-Entfernung der Chunk-Mitte zum Rathaus in Blöcken
+     * @param hasRoad        ob der Chunk Zugang zu einer Straße hat (siehe {@link SupplyCalculator#hasRoad})
      */
-    public static Score score(double waterFraction, double forestFraction, int groundHeight, double distanceBlocks,
-                               int waterWeight, int forestWeight, int heightWeight, int distanceWeight,
+    public static Score score(double waterFraction, double forestFraction, int groundHeight, double distanceBlocks, boolean hasRoad,
+                               int waterWeight, int forestWeight, int heightWeight, int distanceWeight, int roadWeight,
                                int idealHeight, int heightTolerance, int maxDistanceChunks) {
         int waterPoints = Math.round((float) (waterFraction * waterWeight));
         int forestPoints = Math.round((float) (forestFraction * forestWeight));
@@ -60,14 +85,18 @@ public final class LandValueCalculator {
         double distanceCloseness = clamp01(1.0 - distanceBlocks / maxDistanceBlocks);
         int distancePoints = Math.round((float) (distanceCloseness * distanceWeight));
 
-        return new Score(waterPoints, forestPoints, heightPoints, distancePoints);
+        int roadPoints = hasRoad ? roadWeight : 0;
+
+        return new Score(waterPoints, forestPoints, heightPoints, distancePoints, roadPoints);
     }
 
     /**
      * Tastet den gegebenen (bereits geladenen) Chunk in einem Stichprobenraster ab und bewertet
-     * ihn über {@link #score}.
+     * ihn über {@link #score}. {@code roadBlocks} vom Aufrufer aufgelöst statt hier selbst
+     * ({@link SupplyCalculator#roadBlocks}) — diese Methode kann in Schleifen über viele Chunks
+     * eines Plots/einer Stadt laufen, die Config-Auflösung soll dabei nur einmal passieren.
      */
-    public static Score calculate(LevelChunk chunk, BlockPos cityCenter, CommonConfig.LandValueConfig config) {
+    public static Score calculate(LevelChunk chunk, BlockPos cityCenter, Set<Block> roadBlocks, CommonConfig.LandValueConfig config) {
         ChunkPos pos = chunk.getPos();
 
         int waterSamples = 0;
@@ -99,9 +128,10 @@ public final class LandValueCalculator {
         double distanceBlocks = Math.sqrt(
                 Math.pow(pos.getMiddleBlockX() - cityCenter.getX(), 2) + Math.pow(pos.getMiddleBlockZ() - cityCenter.getZ(), 2)
         );
+        boolean hasRoad = SupplyCalculator.hasRoad(chunk, roadBlocks);
 
-        return score(waterFraction, forestFraction, groundHeight, distanceBlocks,
-                config.waterWeight.get(), config.forestWeight.get(), config.heightWeight.get(), config.distanceWeight.get(),
+        return score(waterFraction, forestFraction, groundHeight, distanceBlocks, hasRoad,
+                config.waterWeight.get(), config.forestWeight.get(), config.heightWeight.get(), config.distanceWeight.get(), config.roadWeight.get(),
                 config.idealHeight.get(), config.heightTolerance.get(), config.maxDistanceChunks.get());
     }
 

@@ -1,12 +1,9 @@
 package com.urbanexpansion.infrastructure;
 
 import com.urbanexpansion.city.City;
-import com.urbanexpansion.config.CommonConfig;
 import com.urbanexpansion.land.ChunkKey;
 import com.urbanexpansion.land.LandManager;
 import com.urbanexpansion.land.LandPlot;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
@@ -38,7 +35,7 @@ public final class InfrastructureManager {
      * Welche der Stadt gehörenden Chunks eine Straße haben.
      */
     public static Set<ChunkKey> roadChunksOf(MinecraftServer server, City city) {
-        Set<Block> roadBlocks = resolveRoadBlocks();
+        Set<Block> roadBlocks = SupplyCalculator.roadBlocks();
         ServerLevel level = server.getLevel(city.id().dimension());
 
         Set<ChunkKey> result = new HashSet<>();
@@ -81,7 +78,7 @@ public final class InfrastructureManager {
      * Versorgungslage eines einzelnen Chunks einer Stadt.
      */
     public static SupplyStatus statusOf(MinecraftServer server, City city, ChunkKey chunk) {
-        Set<Block> roadBlocks = resolveRoadBlocks();
+        Set<Block> roadBlocks = SupplyCalculator.roadBlocks();
         ServerLevel level = server.getLevel(chunk.dimension());
         LevelChunk levelChunk = level.getChunk(chunk.pos().x, chunk.pos().z);
 
@@ -107,13 +104,5 @@ public final class InfrastructureManager {
                 new ChunkKey(chunk.dimension(), new ChunkPos(pos.x, pos.z + 1)),
                 new ChunkKey(chunk.dimension(), new ChunkPos(pos.x, pos.z - 1))
         );
-    }
-
-    private static Set<Block> resolveRoadBlocks() {
-        Set<Block> blocks = new HashSet<>();
-        for (String id : CommonConfig.INFRASTRUCTURE.roadBlocks.get()) {
-            blocks.add(BuiltInRegistries.BLOCK.get(ResourceLocation.parse(id)));
-        }
-        return blocks;
     }
 }

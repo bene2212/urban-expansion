@@ -12,12 +12,20 @@ class PlotsPayloadTest {
 
     @Test
     void roundTripsThroughStreamCodec() {
+        PlotFeatures features = new PlotFeatures("minecraft:plains", true, false, false,
+                new LandValueBreakdown(8, 0, 12, 35, 20), new PlotLocationInfo(48, 5));
         PlotsPayload original = new PlotsPayload(
                 "Springfield",
-                List.of(new PlotInfo(0, 0, false, 0L), new PlotInfo(1, 0, true, 125L)),
-                List.of(new PurchasablePlotInfo(2, 0, 150L), new PurchasablePlotInfo(0, -1, 200L)),
-                List.of(new TerrainTileInfo(0, 0, 0x8FBF7F), new TerrainTileInfo(1, 0, 0x6B8E4E)),
-                3
+                new PlotsFooterInfo(42, 30, 4860L, 5),
+                List.of(new PlotInfo(0, 0, false, 0L, features), new PlotInfo(1, 0, true, 125L, features)),
+                List.of(new PurchasablePlotInfo(2, 0, 150L, features), new PurchasablePlotInfo(0, -1, 200L, features)),
+                new PlotsMapData(
+                        List.of(new UnavailablePlotInfo(3, 0)),
+                        new TerrainImageData(-2, -1, 2, 1, 1, new byte[]{
+                                (byte) 0x8F, (byte) 0xBF, (byte) 0x7F, (byte) 0x6B, (byte) 0x8E, (byte) 0x4E
+                        }),
+                        3
+                )
         );
         ByteBuf buffer = Unpooled.buffer();
 
@@ -25,9 +33,9 @@ class PlotsPayloadTest {
         PlotsPayload decoded = PlotsPayload.STREAM_CODEC.decode(buffer);
 
         assertEquals(original.cityName(), decoded.cityName());
+        assertEquals(original.footer(), decoded.footer());
         assertEquals(original.ownedPlots(), decoded.ownedPlots());
         assertEquals(original.purchasablePlots(), decoded.purchasablePlots());
-        assertEquals(original.terrainTiles(), decoded.terrainTiles());
-        assertEquals(original.plotSizeChunks(), decoded.plotSizeChunks());
+        assertEquals(original.mapData(), decoded.mapData());
     }
 }

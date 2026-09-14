@@ -1,19 +1,14 @@
 package com.urbanexpansion.land;
 
-import com.urbanexpansion.city.City;
 import com.urbanexpansion.city.CityId;
-import com.urbanexpansion.city.CityManager;
 import com.urbanexpansion.config.CommonConfig;
-import com.urbanexpansion.economy.EconomyManager;
-import com.urbanexpansion.events.LandClaimedEvent;
 import com.urbanexpansion.save.SavedDataAccess;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.saveddata.SavedData;
-import net.neoforged.neoforge.common.NeoForge;
 
 import java.util.LinkedHashSet;
 import java.util.Optional;
@@ -31,19 +26,6 @@ public final class LandManager {
             new SavedData.Factory<>(LandSavedData::create, LandSavedData::load);
 
     private LandManager() {
-    }
-
-    /**
-     * Ergebnis eines Kaufversuchs. Fehlerfälle sind reguläre Werte statt Exceptions, damit
-     * aufrufende Befehle passende Rückmeldungen zeigen können, statt hart abzubrechen.
-     */
-    public enum PurchaseResult {
-        SUCCESS,
-        ALREADY_OWNED,
-        NOT_ADJACENT,
-        LIMIT_REACHED,
-        INSUFFICIENT_FUNDS,
-        CITY_NOT_FOUND
     }
 
     public static Optional<CityId> ownerOf(MinecraftServer server, ChunkKey chunk) {
@@ -74,112 +56,11 @@ public final class LandManager {
     }
 
     /**
-     * Ob {@code chunk} direkt (nord/süd/ost/west) an einen der {@code ownedChunks} angrenzt. Pure
-     * Funktion (keine Server-Abhängigkeit), damit sie ohne laufenden Server testbar ist.
-     */
-    public static boolean isAdjacent(ChunkKey chunk, Set<ChunkKey> ownedChunks) {
-        ChunkPos pos = chunk.pos();
-        return ownedChunks.contains(new ChunkKey(chunk.dimension(), new ChunkPos(pos.x + 1, pos.z)))
-                || ownedChunks.contains(new ChunkKey(chunk.dimension(), new ChunkPos(pos.x - 1, pos.z)))
-                || ownedChunks.contains(new ChunkKey(chunk.dimension(), new ChunkPos(pos.x, pos.z + 1)))
-                || ownedChunks.contains(new ChunkKey(chunk.dimension(), new ChunkPos(pos.x, pos.z - 1)));
-    }
-
-    /**
-     * Alle Chunks, die direkt an mindestens einen der {@code ownedChunks} angrenzen, ohne selbst
-     * darin enthalten zu sein. Pure Funktion (keine Server-Abhängigkeit, kein Wissen darüber, ob
-     * ein Kandidat schon jemand anderem gehört) — der Aufrufer filtert das Ergebnis gegen
-     * {@link #ownerOf} und das Chunklimit, z. B. um Kaufoptionen für die Grundstückskarte
-     * zusammenzustellen.
-     */
-    public static Set<ChunkKey> adjacentCandidates(Set<ChunkKey> ownedChunks) {
-        Set<ChunkKey> candidates = new LinkedHashSet<>();
-        for (ChunkKey owned : ownedChunks) {
-            ChunkPos pos = owned.pos();
-            for (ChunkPos neighborPos : new ChunkPos[]{
-                    new ChunkPos(pos.x + 1, pos.z), new ChunkPos(pos.x - 1, pos.z),
-                    new ChunkPos(pos.x, pos.z + 1), new ChunkPos(pos.x, pos.z - 1)
-            }) {
-                ChunkKey neighbor = new ChunkKey(owned.dimension(), neighborPos);
-                if (!ownedChunks.contains(neighbor)) {
-                    candidates.add(neighbor);
-                }
-            }
-        }
-        return candidates;
-    }
-
-    /**
-     * Reine Entscheidungslogik für einen Kaufversuch, ohne jede Seiteneffekte oder Server-
-     * Abhängigkeit — daher unabhängig testbar. {@link #purchase(MinecraftServer, CityId, ChunkKey)}
-     * sammelt die Eingaben aus dem echten Zustand und führt bei {@link PurchaseResult#SUCCESS} die
-     * eigentliche Buchung durch.
-     */
-    public static PurchaseResult evaluatePurchase(ChunkKey chunk, Set<ChunkKey> ownedChunks, boolean alreadyOwnedByAnyone,
-                                                   int maxChunksPerCity, long treasuryBalance, long price) {
-        if (alreadyOwnedByAnyone) {
-            return PurchaseResult.ALREADY_OWNED;
-        }
-        if (!isAdjacent(chunk, ownedChunks)) {
-            return PurchaseResult.NOT_ADJACENT;
-        }
-        if (ownedChunks.size() >= maxChunksPerCity) {
-            return PurchaseResult.LIMIT_REACHED;
-        }
-        if (treasuryBalance < price) {
-            return PurchaseResult.INSUFFICIENT_FUNDS;
-        }
-        return PurchaseResult.SUCCESS;
-    }
-
-    /**
-     * Kauft einen Chunk für {@code city}: prüft Besitz, Angrenzung, Chunklimit und Guthaben,
-     * bucht den nach Land Value berechneten Preis (siehe {@link #priceOf}) über
-     * {@link EconomyManager#withdraw} von der Stadtkasse ab, trägt das Grundstück ein und
-     * synchronisiert bei Erfolg die MineColonies-Chunk-Claim-Capability
-     * ({@link MineColoniesClaimSync}) sowie das Posten von {@link LandClaimedEvent} — analog dazu,
-     * wie {@code LoanManager}/{@code TaxManager} ihre Nebenwirkungen ebenfalls selbst übernehmen,
-     * statt sie dem Aufrufer zu überlassen. Dadurch nutzen sowohl der Chat-Befehl
-     * ({@code LandCommand}) als auch der Kartenklick ({@code ServerLandPurchaseHandler}) exakt
-     * denselben, vollständigen Kaufvorgang.
-     */
-    public static PurchaseResult purchase(MinecraftServer server, CityId cityId, ChunkKey chunk) {
-        Optional<City> city = CityManager.byId(server, cityId);
-        if (city.isEmpty()) {
-            return PurchaseResult.CITY_NOT_FOUND;
-        }
-
-        Set<ChunkKey> ownedChunks = new LinkedHashSet<>();
-        for (LandPlot plot : plotsOf(server, cityId)) {
-            ownedChunks.add(plot.chunk());
-        }
-
-        long price = priceOf(server, chunk, city.get().center());
-        PurchaseResult result = evaluatePurchase(
-                chunk, ownedChunks, ownerOf(server, chunk).isPresent(),
-                CommonConfig.LAND.maxChunksPerCity.get(), city.get().treasuryBalance(), price
-        );
-        if (result != PurchaseResult.SUCCESS) {
-            return result;
-        }
-
-        if (EconomyManager.withdraw(server, cityId, price) != EconomyManager.TransactionResult.SUCCESS) {
-            return PurchaseResult.INSUFFICIENT_FUNDS;
-        }
-        LandPlot plot = claimChunk(server, cityId, chunk);
-        NeoForge.EVENT_BUS.post(new LandClaimedEvent(plot));
-
-        return PurchaseResult.SUCCESS;
-    }
-
-    /**
      * Trägt einen Chunk als Grundstück von {@code city} ein und synchronisiert die MineColonies-
      * Chunk-Claim-Capability — ohne Preis-/Limit-/Guthabenprüfung und ohne ein Event zu posten. Das
-     * Posten eines passenden Events bleibt Sache des Aufrufers: {@link #purchase} postet nach
-     * einem einzelnen Chunk-Kauf ein {@link LandClaimedEvent}, während
-     * {@code PlotManager#purchase} diese Methode neunmal (einmal je Chunk eines 3×3-Plots) aufruft
-     * und anschliessend ein einzelnes, plot-granulares {@code PlotClaimedEvent} postet, statt neun
-     * einzelner {@link LandClaimedEvent}s.
+     * Posten eines passenden Events bleibt Sache des Aufrufers: {@code PlotManager#purchase} ruft
+     * diese Methode neunmal auf (einmal je Chunk eines 3×3-Plots) und postet anschliessend ein
+     * einzelnes, plot-granulares {@code PlotClaimedEvent}, statt neun einzelner Chunk-Events.
      */
     public static LandPlot claimChunk(MinecraftServer server, CityId cityId, ChunkKey chunk) {
         LandPlot plot = record(server, cityId, chunk);
@@ -205,12 +86,14 @@ public final class LandManager {
      * Berechnet den aktuellen Kaufpreis eines Chunks anhand seines Land Value (siehe
      * {@link LandValueCalculator}), relativ zu {@code cityCenter} (üblicherweise
      * {@code City#center()}). Funktioniert auch für noch nicht gekaufte Chunks, damit der Preis
-     * vor dem Kauf angezeigt werden kann.
+     * vor dem Kauf angezeigt werden kann. {@code roadBlocks} vom Aufrufer aufgelöst (siehe
+     * {@link LandValueCalculator#calculate}), damit es bei Aufrufen über mehrere Chunks (siehe
+     * {@code PlotManager#priceOf}) nicht je Chunk neu aus der Config aufgelöst werden muss.
      */
-    public static long priceOf(MinecraftServer server, ChunkKey chunk, BlockPos cityCenter) {
+    public static long priceOf(MinecraftServer server, ChunkKey chunk, BlockPos cityCenter, Set<Block> roadBlocks) {
         ServerLevel level = server.getLevel(chunk.dimension());
         LevelChunk levelChunk = level.getChunk(chunk.pos().x, chunk.pos().z);
-        int landValue = LandValueCalculator.calculate(levelChunk, cityCenter, CommonConfig.LAND_VALUE).total();
+        int landValue = LandValueCalculator.calculate(levelChunk, cityCenter, roadBlocks, CommonConfig.LAND_VALUE).total();
         long price = landValue * CommonConfig.LAND_VALUE.coinsPerLandValuePoint.get();
         return Math.max(price, CommonConfig.LAND_VALUE.minPrice.get());
     }

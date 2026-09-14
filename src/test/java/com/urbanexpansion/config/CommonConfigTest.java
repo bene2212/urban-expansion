@@ -32,9 +32,10 @@ class CommonConfigTest {
 
     @Test
     void landDefaultsArePositive() {
-        assertEquals(64, CommonConfig.LAND.maxChunksPerCity.getDefault());
         assertEquals(30, CommonConfig.LAND.maxPlotsPerCity.getDefault());
+        assertEquals(5, CommonConfig.LAND.plotsPerTownHallLevel.getDefault());
         assertEquals(0.5, CommonConfig.LAND.sellRefundShare.getDefault());
+        assertEquals(12, CommonConfig.LAND.mapViewRadiusChunks.getDefault());
     }
 
     @Test
@@ -43,8 +44,10 @@ class CommonConfigTest {
         assertEquals(15, CommonConfig.LAND_VALUE.forestWeight.getDefault());
         assertEquals(15, CommonConfig.LAND_VALUE.heightWeight.getDefault());
         assertEquals(50, CommonConfig.LAND_VALUE.distanceWeight.getDefault());
+        assertEquals(20, CommonConfig.LAND_VALUE.roadWeight.getDefault());
         assertEquals(10L, CommonConfig.LAND_VALUE.coinsPerLandValuePoint.getDefault());
         assertEquals(50L, CommonConfig.LAND_VALUE.minPrice.getDefault());
+        assertEquals(24000, CommonConfig.LAND_VALUE.refreshIntervalTicks.getDefault());
     }
 
     @Test

@@ -22,5 +22,6 @@ public class UrbanExpansionModClient {
     public UrbanExpansionModClient(ModContainer container) {
         container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
         NeoForge.EVENT_BUS.addListener(CustomTownHallTabInjector::onScreenInit);
+        NeoForge.EVENT_BUS.addListener(CustomTownHallTabInjector::onScreenOpening);
     }
 }
