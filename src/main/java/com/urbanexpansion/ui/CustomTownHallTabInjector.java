@@ -2,6 +2,9 @@ package com.urbanexpansion.ui;
 
 import com.ldtteam.blockui.BOScreen;
 import com.minecolonies.core.client.gui.townhall.AbstractWindowTownHall;
+import com.minecolonies.core.client.gui.townhall.WindowMainPage;
+import com.urbanexpansion.network.RequestPlotsPayload;
+import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 
 /**
@@ -19,6 +22,17 @@ import net.neoforged.neoforge.client.event.ScreenEvent;
 public final class CustomTownHallTabInjector {
 
     private CustomTownHallTabInjector() {
+    }
+
+    /** Opens the city book when entering the town hall from the world. Navigation back to
+     * MineColonies actions inside an already-open menu remains available. The vanilla window
+     * stays as a fallback until the server returns the city snapshot. */
+    public static void onScreenOpening(ScreenEvent.Opening event) {
+        if (event.getCurrentScreen() == null
+                && event.getNewScreen() instanceof BOScreen screen
+                && screen.getWindow() instanceof WindowMainPage) {
+            PacketDistributor.sendToServer(RequestPlotsPayload.INSTANCE);
+        }
     }
 
     public static void onScreenInit(ScreenEvent.Init.Post event) {

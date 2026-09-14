@@ -158,6 +158,7 @@ public final class LandCommand {
         return switch (result) {
             case NOT_OWNED -> "urbanexpansion.land.sell.notOwned";
             case CANNOT_SELL_STARTING_PLOT -> "urbanexpansion.land.sell.cannotSellStartingPlot";
+            case WOULD_DISCONNECT_CITY -> "urbanexpansion.land.sell.wouldDisconnectCity";
             case CITY_NOT_FOUND -> "urbanexpansion.land.sell.cityNotFound";
             case SUCCESS -> throw new IllegalArgumentException("SUCCESS has no failure message");
         };

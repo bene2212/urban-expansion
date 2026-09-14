@@ -8,12 +8,9 @@ import com.minecolonies.api.entity.citizen.happiness.StaticHappinessSupplier;
 import com.urbanexpansion.city.City;
 import com.urbanexpansion.city.CityManager;
 import com.urbanexpansion.config.CommonConfig;
-import com.urbanexpansion.land.LandManager;
-import com.urbanexpansion.land.LandPlot;
-import com.urbanexpansion.land.LandValueCalculator;
+import com.urbanexpansion.land.Plot;
+import com.urbanexpansion.land.PlotManager;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.chunk.LevelChunk;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
@@ -73,9 +70,15 @@ public final class HappinessManager {
     }
 
     /**
-     * Durchschnittlicher Land-Value-Score der Grundstücke einer Stadt, relativ zum maximal
-     * möglichen Score (Summe aller {@code LandValueConfig}-Gewichte). 1.0 ohne Grundstücke — kein
-     * Grund, eine gerade erst gegründete Stadt als unzufrieden zu werten.
+     * Durchschnittlicher Land-Value-Score PRO CHUNK der Grundstücke einer Stadt, relativ zum
+     * maximal möglichen Score (Summe aller {@code LandValueConfig}-Gewichte, die pro Chunk
+     * vergeben werden). 1.0 ohne Grundstücke — kein Grund, eine gerade erst gegründete Stadt als
+     * unzufrieden zu werten. Liest {@link Plot#landValue()} (periodisch von
+     * {@code LandValueRefreshManager} aufgefrischt) statt bei jedem Zufriedenheits-Update erneut
+     * alle Chunks der Stadt zu scannen — {@link Plot#landValue()} ist bereits über die
+     * {@code plotSizeChunks × plotSizeChunks} Chunks EINES Plots aufsummiert, daher wird hier durch
+     * die tatsächliche Chunkzahl (nicht die Plotzahl) geteilt, um denselben Pro-Chunk-Durchschnitt
+     * wie zuvor zu erhalten.
      */
     private static double averageLandValueFractionOf(MinecraftServer server, City city) {
         int maxScore = CommonConfig.LAND_VALUE.waterWeight.get() + CommonConfig.LAND_VALUE.forestWeight.get()
@@ -84,19 +87,18 @@ public final class HappinessManager {
             return 1.0;
         }
 
-        ServerLevel level = server.getLevel(city.id().dimension());
+        int chunksPerPlot = city.plotSizeChunks() * city.plotSizeChunks();
         long totalScore = 0;
-        int plotCount = 0;
-        for (LandPlot plot : LandManager.plotsOf(server, city.id())) {
-            LevelChunk chunk = level.getChunk(plot.chunk().pos().x, plot.chunk().pos().z);
-            totalScore += LandValueCalculator.calculate(chunk, city.center(), CommonConfig.LAND_VALUE).total();
-            plotCount++;
+        int chunkCount = 0;
+        for (Plot plot : PlotManager.plotsOf(server, city.id())) {
+            totalScore += plot.landValue();
+            chunkCount += chunksPerPlot;
         }
-        if (plotCount == 0) {
+        if (chunkCount == 0) {
             return 1.0;
         }
 
-        double averageScore = (double) totalScore / plotCount;
+        double averageScore = (double) totalScore / chunkCount;
         return Math.min(1.0, averageScore / maxScore);
     }
 }

@@ -7,13 +7,10 @@ import com.urbanexpansion.city.City;
 import com.urbanexpansion.city.CityManager;
 import com.urbanexpansion.config.CommonConfig;
 import com.urbanexpansion.events.TaxesCollectedEvent;
-import com.urbanexpansion.land.LandManager;
-import com.urbanexpansion.land.LandPlot;
-import com.urbanexpansion.land.LandValueCalculator;
+import com.urbanexpansion.land.Plot;
+import com.urbanexpansion.land.PlotManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.chunk.LevelChunk;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
@@ -88,12 +85,15 @@ public final class TaxManager {
         }
     }
 
+    /**
+     * Summe von {@link Plot#landValue()} über alle Plots der Stadt — liest den periodisch von
+     * {@code LandValueRefreshManager} aufgefrischten, gespeicherten Wert statt bei jedem
+     * Steuereinzug erneut alle Chunks der Stadt zu scannen.
+     */
     private static long totalLandValueOf(MinecraftServer server, City city) {
-        ServerLevel level = server.getLevel(city.id().dimension());
         long total = 0;
-        for (LandPlot plot : LandManager.plotsOf(server, city.id())) {
-            LevelChunk chunk = level.getChunk(plot.chunk().pos().x, plot.chunk().pos().z);
-            total += LandValueCalculator.calculate(chunk, city.center(), CommonConfig.LAND_VALUE).total();
+        for (Plot plot : PlotManager.plotsOf(server, city.id())) {
+            total += plot.landValue();
         }
         return total;
     }

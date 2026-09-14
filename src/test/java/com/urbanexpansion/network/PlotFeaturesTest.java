@@ -6,15 +6,16 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-class TerrainTileInfoTest {
+class PlotFeaturesTest {
 
     @Test
     void roundTripsThroughStreamCodec() {
-        TerrainTileInfo original = new TerrainTileInfo(-4, 3, 0x8FBF7F);
+        PlotFeatures original = new PlotFeatures("minecraft:sunflower_plains", false, true, false,
+                new LandValueBreakdown(8, 0, 12, 35, 20), new PlotLocationInfo(64, 3));
         ByteBuf buffer = Unpooled.buffer();
 
-        TerrainTileInfo.STREAM_CODEC.encode(buffer, original);
-        TerrainTileInfo decoded = TerrainTileInfo.STREAM_CODEC.decode(buffer);
+        PlotFeatures.STREAM_CODEC.encode(buffer, original);
+        PlotFeatures decoded = PlotFeatures.STREAM_CODEC.decode(buffer);
 
         assertEquals(original, decoded);
     }

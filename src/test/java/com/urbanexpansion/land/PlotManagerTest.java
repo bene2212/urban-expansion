@@ -132,16 +132,75 @@ class PlotManagerTest {
 
     @Test
     void evaluateSaleSucceedsForOwnedPlot() {
-        assertEquals(PlotManager.SaleResult.SUCCESS, PlotManager.evaluateSale(PlotStatus.OWNED));
+        Set<PlotId> owned = Set.of(plot(0, 0), plot(1, 0));
+
+        assertEquals(PlotManager.SaleResult.SUCCESS, PlotManager.evaluateSale(plot(1, 0), PlotStatus.OWNED, owned));
     }
 
     @Test
     void evaluateSaleRejectsStartingPlot() {
-        assertEquals(PlotManager.SaleResult.CANNOT_SELL_STARTING_PLOT, PlotManager.evaluateSale(PlotStatus.STARTING_CITY));
+        Set<PlotId> owned = Set.of(plot(0, 0));
+
+        assertEquals(PlotManager.SaleResult.CANNOT_SELL_STARTING_PLOT,
+                PlotManager.evaluateSale(plot(0, 0), PlotStatus.STARTING_CITY, owned));
     }
 
     @Test
     void evaluateSaleRejectsUnownedPlot() {
-        assertEquals(PlotManager.SaleResult.NOT_OWNED, PlotManager.evaluateSale(null));
+        assertEquals(PlotManager.SaleResult.NOT_OWNED, PlotManager.evaluateSale(plot(1, 0), null, Set.of(plot(0, 0))));
+    }
+
+    @Test
+    void evaluateSaleRejectsSaleThatWouldDisconnectTheCity() {
+        // Rathaus(0,0) - (1,0) - (2,0): Verkauf von (1,0) würde (2,0) vom Rathaus abtrennen.
+        Set<PlotId> owned = Set.of(plot(0, 0), plot(1, 0), plot(2, 0));
+
+        assertEquals(PlotManager.SaleResult.WOULD_DISCONNECT_CITY,
+                PlotManager.evaluateSale(plot(1, 0), PlotStatus.OWNED, owned));
+    }
+
+    @Test
+    void evaluateSaleAllowsSaleOfADeadEndPlot() {
+        // Rathaus(0,0) - (1,0) - (2,0): Verkauf von (2,0) (Sackgasse) lässt den Rest zusammenhängend.
+        Set<PlotId> owned = Set.of(plot(0, 0), plot(1, 0), plot(2, 0));
+
+        assertEquals(PlotManager.SaleResult.SUCCESS, PlotManager.evaluateSale(plot(2, 0), PlotStatus.OWNED, owned));
+    }
+
+    @Test
+    void wouldDisconnectCityFalseWhenRemainderStaysConnectedViaAlternateRoute() {
+        // Ein 2x2-Ring um das Rathaus (0,0): (1,0)-(1,1)-(0,1) bleibt über (0,1) mit dem Rathaus
+        // verbunden, selbst wenn (1,0) verkauft wird.
+        Set<PlotId> owned = Set.of(plot(0, 0), plot(1, 0), plot(1, 1), plot(0, 1));
+
+        assertFalse(PlotManager.wouldDisconnectCity(plot(1, 0), owned));
+    }
+
+    @Test
+    void wouldDisconnectCityTrueWhenRemovingABridgePlot() {
+        Set<PlotId> owned = Set.of(plot(0, 0), plot(1, 0), plot(2, 0));
+
+        assertTrue(PlotManager.wouldDisconnectCity(plot(1, 0), owned));
+    }
+
+    @Test
+    void effectiveMaxPlotsEqualsBaseAtTownHallLevel1() {
+        assertEquals(30, PlotManager.effectiveMaxPlots(30, 1, 5));
+    }
+
+    @Test
+    void effectiveMaxPlotsAddsBonusPerLevelAboveOne() {
+        assertEquals(45, PlotManager.effectiveMaxPlots(30, 4, 5));
+    }
+
+    @Test
+    void effectiveMaxPlotsIgnoresBonusWhenDisabled() {
+        assertEquals(30, PlotManager.effectiveMaxPlots(30, 5, 0));
+    }
+
+    @Test
+    void effectiveMaxPlotsTreatsLevelBelow1AsLevel1() {
+        // Rathaus wurde z.B. gerade erst platziert (Level 0) - kein negativer Bonus.
+        assertEquals(30, PlotManager.effectiveMaxPlots(30, 0, 5));
     }
 }

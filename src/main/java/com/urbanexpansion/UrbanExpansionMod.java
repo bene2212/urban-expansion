@@ -14,6 +14,7 @@ import com.urbanexpansion.finance.LoanCommand;
 import com.urbanexpansion.finance.LoanManager;
 import com.urbanexpansion.infrastructure.InfrastructureCommand;
 import com.urbanexpansion.land.LandCommand;
+import com.urbanexpansion.land.LandValueRefreshManager;
 import com.urbanexpansion.network.NetworkHandler;
 import com.urbanexpansion.ui.DashboardCommand;
 import com.urbanexpansion.ui.PlotsCommand;
@@ -45,6 +46,7 @@ public class UrbanExpansionMod {
         modEventBus.addListener(this::commonSetup);
         modEventBus.addListener(NetworkHandler::register);
         NeoForge.EVENT_BUS.addListener(LandCommand::register);
+        NeoForge.EVENT_BUS.addListener(LandValueRefreshManager::onServerTick);
         NeoForge.EVENT_BUS.addListener(EconomyCommand::register);
         NeoForge.EVENT_BUS.addListener(TaxManager::onServerTick);
         NeoForge.EVENT_BUS.addListener(LoanCommand::register);

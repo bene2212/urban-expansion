@@ -1,11 +1,15 @@
 package com.urbanexpansion.infrastructure;
 
+import com.urbanexpansion.config.CommonConfig;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
 
+import java.util.HashSet;
 import java.util.Set;
 
 /**
@@ -20,6 +24,23 @@ import java.util.Set;
 public final class SupplyCalculator {
 
     private SupplyCalculator() {
+    }
+
+    /**
+     * Die konfigurierten Straßen-Blöcke, aufgelöst zu {@link Block}-Instanzen — hier statt in
+     * {@link InfrastructureManager} angesiedelt (obwohl von dort ursprünglich hierher verschoben),
+     * weil diese Klasse bewusst KEINE Abhängigkeit zum {@code land}-Modul hat: sowohl
+     * {@code InfrastructureManager} (das bereits von {@code land} abhängt) als auch
+     * {@code land.PlotManager} (Land-Value-Straßenfaktor, siehe {@link com.urbanexpansion.land.LandValueCalculator})
+     * nutzen diese Methode — eine gegenseitige Modul-Abhängigkeit {@code land} ↔ {@code infrastructure}
+     * würde entstehen, läge sie stattdessen in {@code InfrastructureManager}.
+     */
+    public static Set<Block> roadBlocks() {
+        Set<Block> blocks = new HashSet<>();
+        for (String id : CommonConfig.INFRASTRUCTURE.roadBlocks.get()) {
+            blocks.add(BuiltInRegistries.BLOCK.get(ResourceLocation.parse(id)));
+        }
+        return blocks;
     }
 
     /**

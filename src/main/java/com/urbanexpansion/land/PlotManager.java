@@ -1,5 +1,8 @@
 package com.urbanexpansion.land;
 
+import com.minecolonies.api.IMinecoloniesAPI;
+import com.minecolonies.api.colony.IColony;
+import com.minecolonies.api.colony.buildings.IBuilding;
 import com.urbanexpansion.city.City;
 import com.urbanexpansion.city.CityId;
 import com.urbanexpansion.city.CityManager;
@@ -7,6 +10,7 @@ import com.urbanexpansion.config.CommonConfig;
 import com.urbanexpansion.economy.EconomyManager;
 import com.urbanexpansion.events.PlotClaimedEvent;
 import com.urbanexpansion.events.PlotSoldEvent;
+import com.urbanexpansion.infrastructure.SupplyCalculator;
 import com.urbanexpansion.save.SavedDataAccess;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
@@ -14,9 +18,12 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.neoforged.neoforge.common.NeoForge;
 
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.LinkedHashSet;
 import java.util.Optional;
 import java.util.Set;
@@ -58,6 +65,7 @@ public final class PlotManager {
         SUCCESS,
         NOT_OWNED,
         CANNOT_SELL_STARTING_PLOT,
+        WOULD_DISCONNECT_CITY,
         CITY_NOT_FOUND
     }
 
@@ -74,6 +82,17 @@ public final class PlotManager {
             }
         }
         return result;
+    }
+
+    /** Nur die {@link PlotId}s von {@link #plotsOf(MinecraftServer, CityId)} — für Angrenzungs-/
+     * Konnektivitätsprüfungen (siehe {@link #purchase}, {@link #sell}), die keine vollen
+     * {@link Plot}-Datensätze brauchen. */
+    private static Set<PlotId> ownedPlotIdsOf(MinecraftServer server, CityId city) {
+        Set<PlotId> ids = new LinkedHashSet<>();
+        for (Plot plot : plotsOf(server, city)) {
+            ids.add(plot.id());
+        }
+        return ids;
     }
 
     /**
@@ -162,10 +181,34 @@ public final class PlotManager {
     }
 
     /**
+     * Reine Berechnung des tatsächlichen Plotlimits: {@code baseMaxPlots} (Rathaus-Level 1) plus
+     * {@code bonusPlotsPerLevel} je Rathaus-Level oberhalb von Level 1 — CLAUDE.md: "Optional kann
+     * [die maximale Plotzahl] zusätzlich vom Rathaus-Level abhängen." {@code bonusPlotsPerLevel=0}
+     * (Default deaktiviert, siehe {@code config: land.plotsPerTownHallLevel}) reduziert das auf das
+     * bisherige, reine Fixlimit.
+     */
+    public static int effectiveMaxPlots(int baseMaxPlots, int townHallLevel, int bonusPlotsPerLevel) {
+        int bonusLevels = Math.max(0, townHallLevel - 1);
+        return baseMaxPlots + bonusLevels * bonusPlotsPerLevel;
+    }
+
+    /**
+     * Rathaus-Level von {@code colony}, oder 1 falls (noch) kein Rathaus existiert — sicherer
+     * Fallback, der {@link #effectiveMaxPlots} auf das reine Basislimit reduziert, statt
+     * abzustürzen (ein Rathaus sollte zwar immer existieren, sobald überhaupt eine {@link City}
+     * gefunden wurde, aber MineColonies liefert hier technisch trotzdem {@code null} zurück,
+     * solange das Rathaus-Gebäude z. B. gerade neu geladen wird).
+     */
+    public static int townHallLevelOf(IColony colony) {
+        IBuilding townHall = colony.getServerBuildingManager().getTownHall();
+        return townHall == null ? 1 : townHall.getBuildingLevel();
+    }
+
+    /**
      * Reine Entscheidungslogik für einen Kaufversuch, ohne jede Seiteneffekte oder Server-
      * Abhängigkeit — daher unabhängig testbar. {@link #purchase(MinecraftServer, CityId, PlotId)}
-     * sammelt die Eingaben aus dem echten Zustand und führt bei {@link PurchaseResult#SUCCESS} die
-     * eigentliche Buchung durch.
+     * sammelt die Eingaben aus dem echten Zustand (inkl. {@link #effectiveMaxPlots}) und führt bei
+     * {@link PurchaseResult#SUCCESS} die eigentliche Buchung durch.
      */
     public static PurchaseResult evaluatePurchase(PlotId plot, Set<PlotId> ownedPlots, boolean alreadyOwned,
                                                    int maxPlotsPerCity, long treasuryBalance, long price) {
@@ -186,17 +229,91 @@ public final class PlotManager {
 
     /**
      * Einfache Preisberechnung (siehe Vorgabe #6): Summe der bestehenden, chunk-genauen
-     * {@link LandManager#priceOf} über alle Chunks des Plots. Spätere Erweiterungen (Distanz zum
-     * Stadtzentrum, Terrain, wirtschaftliches Potenzial über den reinen Chunk-Land-Value hinaus)
-     * gehören zu einem späteren, noch nicht beauftragten System.
+     * {@link LandManager#priceOf} über alle Chunks des Plots. Spätere Erweiterungen (wirtschaftliches
+     * Potenzial über den reinen Chunk-Land-Value hinaus) gehören zu einem späteren, noch nicht
+     * beauftragten System.
      */
     public static long priceOf(MinecraftServer server, PlotId plotId, BlockPos cityCenter, int plotSizeChunks) {
         ChunkPos townHallChunk = new ChunkPos(cityCenter);
+        Set<Block> roadBlocks = SupplyCalculator.roadBlocks();
         long total = 0;
         for (ChunkKey chunk : chunksOf(plotId, townHallChunk, plotSizeChunks)) {
-            total += LandManager.priceOf(server, chunk, cityCenter);
+            total += LandManager.priceOf(server, chunk, cityCenter, roadBlocks);
         }
         return total;
+    }
+
+    /** Land-Value-Score eines einzelnen Chunks (siehe {@link LandValueCalculator}) — gemeinsam
+     * genutzt von {@link #grantStartingArea}, {@link #purchase}, {@link #refreshLandValues} (über
+     * {@link #landValueOfChunk}, nur die Summe) und {@link #scoreOf} (volle Faktor-Aufschlüsselung). */
+    private static LandValueCalculator.Score scoreOfChunk(ServerLevel level, ChunkKey chunk, BlockPos cityCenter, Set<Block> roadBlocks) {
+        return LandValueCalculator.calculate(
+                level.getChunk(chunk.pos().x, chunk.pos().z), cityCenter, roadBlocks, CommonConfig.LAND_VALUE
+        );
+    }
+
+    private static long landValueOfChunk(ServerLevel level, ChunkKey chunk, BlockPos cityCenter, Set<Block> roadBlocks) {
+        return scoreOfChunk(level, chunk, cityCenter, roadBlocks).total();
+    }
+
+    /** Summe von {@link #landValueOfChunk} über alle Chunks eines Plots — der Wert, der als
+     * {@link Plot#landValue()} gespeichert wird. */
+    private static long landValueOfPlot(ServerLevel level, PlotId plotId, ChunkPos townHallChunk, int plotSizeChunks, BlockPos cityCenter, Set<Block> roadBlocks) {
+        long total = 0;
+        for (ChunkKey chunk : chunksOf(plotId, townHallChunk, plotSizeChunks)) {
+            total += landValueOfChunk(level, chunk, cityCenter, roadBlocks);
+        }
+        return total;
+    }
+
+    /**
+     * Land-Value-Score eines Plots, faktorweise über ALLE seine Chunks aufsummiert (siehe
+     * {@link LandValueCalculator.Score#plus}) — für die Preis-Aufschlüsselung im
+     * Grundstückdetails-Panel ({@code com.urbanexpansion.network.LandValueBreakdown}), analog zu
+     * {@link #priceOf}, das denselben Chunk-Satz zu einem einzelnen Münzpreis verdichtet. Absichtlich
+     * NICHT nur den Mittel-Chunk auswerten (wie {@code com.urbanexpansion.ui.PlotsCommand#computeFeatures}
+     * es für die günstigeren Merkmals-Badges tut) — die hier gezeigten Punkte müssen exakt zum
+     * angezeigten Gesamtpreis passen, sonst wirkt die Aufschlüsselung falsch/misstrauisch.
+     */
+    public static LandValueCalculator.Score scoreOf(MinecraftServer server, PlotId plotId, BlockPos cityCenter, int plotSizeChunks) {
+        ChunkPos townHallChunk = new ChunkPos(cityCenter);
+        ServerLevel level = server.getLevel(plotId.cityId().dimension());
+        Set<Block> roadBlocks = SupplyCalculator.roadBlocks();
+
+        LandValueCalculator.Score total = new LandValueCalculator.Score(0, 0, 0, 0, 0);
+        for (ChunkKey chunk : chunksOf(plotId, townHallChunk, plotSizeChunks)) {
+            total = total.plus(scoreOfChunk(level, chunk, cityCenter, roadBlocks));
+        }
+        return total;
+    }
+
+    /**
+     * Berechnet {@link Plot#landValue()} für jeden Plot von {@code city} anhand des AKTUELLEN
+     * Geländes neu und ersetzt den gespeicherten Datensatz. Ohne diese Auffrischung würde der bei
+     * Kauf/Gründung einmalig berechnete Wert dauerhaft veralten, obwohl Land Value laut CLAUDE.md
+     * von vielen sich über die Zeit ändernden Faktoren abhängt (Straßen, Bebauung, Umgebung, ...).
+     * {@link com.urbanexpansion.economy.TaxManager} und {@link com.urbanexpansion.citizens.HappinessManager}
+     * lesen seitdem diesen gespeicherten Wert statt bei jedem eigenen Intervall selbst über alle
+     * Chunks der Stadt neu zu scannen — {@code LandValueRefreshManager} ruft diese Methode
+     * periodisch (eigenes, deutlich selteneres Intervall, siehe {@code config: landValue.refreshIntervalTicks})
+     * für jede Stadt auf.
+     */
+    public static void refreshLandValues(MinecraftServer server, City city) {
+        ChunkPos townHallChunk = new ChunkPos(city.center());
+        int plotSize = city.plotSizeChunks();
+        ServerLevel level = server.getLevel(city.id().dimension());
+        Set<Block> roadBlocks = SupplyCalculator.roadBlocks();
+
+        boolean changed = false;
+        for (Plot plot : plotsOf(server, city.id())) {
+            long landValue = landValueOfPlot(level, plot.id(), townHallChunk, plotSize, city.center(), roadBlocks);
+            Plot updated = new Plot(plot.id(), plot.status(), plot.purchasePrice(), landValue, plot.claimedAt());
+            data(server).plots().put(plot.id(), updated);
+            changed = true;
+        }
+        if (changed) {
+            data(server).setDirty();
+        }
     }
 
     /**
@@ -211,6 +328,7 @@ public final class PlotManager {
     public static Set<Plot> grantStartingArea(MinecraftServer server, ServerLevel level, City city) {
         ChunkPos townHallChunk = new ChunkPos(city.center());
         int plotSize = city.plotSizeChunks();
+        Set<Block> roadBlocks = SupplyCalculator.roadBlocks();
 
         Set<Plot> granted = new LinkedHashSet<>();
         for (PlotId plotId : startingAreaPlotIds(city.id(), city.startingAreaWidthChunks(), city.startingAreaHeightChunks(), plotSize)) {
@@ -218,9 +336,7 @@ public final class PlotManager {
             for (ChunkKey chunk : chunksOf(plotId, townHallChunk, plotSize)) {
                 LandManager.grantFree(server, city.id(), chunk);
                 MineColoniesClaimSync.claim(level, chunk.pos(), city.id().colonyId());
-                landValue += LandValueCalculator.calculate(
-                        level.getChunk(chunk.pos().x, chunk.pos().z), city.center(), CommonConfig.LAND_VALUE
-                ).total();
+                landValue += landValueOfChunk(level, chunk, city.center(), roadBlocks);
             }
 
             Plot plot = new Plot(plotId, PlotStatus.STARTING_CITY, 0L, landValue, System.currentTimeMillis());
@@ -258,7 +374,8 @@ public final class PlotManager {
      * selbst, als auch je Chunk gegen {@link LandManager#ownerOf}, da {@link PlotId} die Stadt
      * bereits Teil ihrer Identität ist und ein plot-lokaler Besitzcheck allein einen von einer
      * ANDEREN Stadt bereits beanspruchten, physisch überlappenden Chunk nicht erkennen würde),
-     * Angrenzung, Plotlimit und Guthaben. Bucht den Preis (siehe {@link #priceOf}) über
+     * Angrenzung, Plotlimit (siehe {@link #effectiveMaxPlots}, berücksichtigt den Rathaus-Level)
+     * und Guthaben. Bucht den Preis (siehe {@link #priceOf}) über
      * {@link EconomyManager#withdraw} von der Stadtkasse ab, beansprucht anschliessend alle
      * {@code plotSizeChunks × plotSizeChunks} Chunks des Plots über {@link LandManager#claimChunk}
      * und postet ein einzelnes {@link PlotClaimedEvent} (statt eines Events je Chunk).
@@ -269,10 +386,7 @@ public final class PlotManager {
             return PurchaseResult.CITY_NOT_FOUND;
         }
 
-        Set<PlotId> ownedPlots = new LinkedHashSet<>();
-        for (Plot plot : plotsOf(server, cityId)) {
-            ownedPlots.add(plot.id());
-        }
+        Set<PlotId> ownedPlots = ownedPlotIdsOf(server, cityId);
 
         int plotSize = city.get().plotSizeChunks();
         ChunkPos townHallChunk = new ChunkPos(city.get().center());
@@ -288,11 +402,13 @@ public final class PlotManager {
             }
         }
 
+        IColony colony = IMinecoloniesAPI.getInstance().getColonyManager().getColonyByDimension(cityId.colonyId(), cityId.dimension());
+        int townHallLevel = colony == null ? 1 : townHallLevelOf(colony);
+        int maxPlots = effectiveMaxPlots(
+                CommonConfig.LAND.maxPlotsPerCity.get(), townHallLevel, CommonConfig.LAND.plotsPerTownHallLevel.get());
+
         long price = priceOf(server, plotId, city.get().center(), plotSize);
-        PurchaseResult result = evaluatePurchase(
-                plotId, ownedPlots, alreadyOwned,
-                CommonConfig.LAND.maxPlotsPerCity.get(), city.get().treasuryBalance(), price
-        );
+        PurchaseResult result = evaluatePurchase(plotId, ownedPlots, alreadyOwned, maxPlots, city.get().treasuryBalance(), price);
         if (result != PurchaseResult.SUCCESS) {
             return result;
         }
@@ -301,13 +417,12 @@ public final class PlotManager {
             return PurchaseResult.INSUFFICIENT_FUNDS;
         }
 
+        Set<Block> roadBlocks = SupplyCalculator.roadBlocks();
         long landValue = 0;
         for (ChunkKey chunk : chunks) {
             LandManager.claimChunk(server, cityId, chunk);
             ServerLevel level = server.getLevel(chunk.dimension());
-            landValue += LandValueCalculator.calculate(
-                    level.getChunk(chunk.pos().x, chunk.pos().z), city.get().center(), CommonConfig.LAND_VALUE
-            ).total();
+            landValue += landValueOfChunk(level, chunk, city.get().center(), roadBlocks);
         }
 
         Plot plot = new Plot(plotId, PlotStatus.OWNED, price, landValue, System.currentTimeMillis());
@@ -323,16 +438,64 @@ public final class PlotManager {
      * Reine Entscheidungslogik für einen Verkaufsversuch, ohne jede Seiteneffekte oder Server-
      * Abhängigkeit — daher unabhängig testbar, analog zu {@link #evaluatePurchase}. Nur
      * {@link PlotStatus#OWNED} (gekaufte, nicht kostenlose Start-) Plots dürfen verkauft werden,
-     * damit ein Verkauf niemals das Gründungsgebiet einer Stadt auflösen kann.
+     * damit ein Verkauf niemals das Gründungsgebiet einer Stadt auflösen kann. Zusätzlich darf ein
+     * Verkauf die verbleibenden Plots nicht vom Rathaus-Plot trennen (siehe
+     * {@link #wouldDisconnectCity}) — CLAUDE.md verlangt, dass alle Plots einer Stadt orthogonal
+     * zusammenhängen; das wurde bislang nur beim Kauf erzwungen ({@link #isAdjacent} gegen den
+     * Bestand), nicht beim Verkauf.
      */
-    public static SaleResult evaluateSale(PlotStatus status) {
+    public static SaleResult evaluateSale(PlotId plotId, PlotStatus status, Set<PlotId> ownedPlots) {
         if (status == null) {
             return SaleResult.NOT_OWNED;
         }
         if (status == PlotStatus.STARTING_CITY) {
             return SaleResult.CANNOT_SELL_STARTING_PLOT;
         }
+        if (wouldDisconnectCity(plotId, ownedPlots)) {
+            return SaleResult.WOULD_DISCONNECT_CITY;
+        }
         return SaleResult.SUCCESS;
+    }
+
+    /**
+     * Ob das Entfernen von {@code plotId} aus {@code ownedPlots} die verbleibenden Plots vom
+     * Rathaus-Plot ({@code PlotId(cityId, 0, 0)}, immer {@link PlotStatus#STARTING_CITY} und damit
+     * laut {@link #evaluateSale} nie selbst verkäuflich — ein sicherer, permanenter Wurzelpunkt)
+     * trennen würde. Reine Flood-Fill-Erreichbarkeitsprüfung über die verbleibende Plot-Menge,
+     * ohne Server-Abhängigkeit, daher unabhängig testbar.
+     */
+    public static boolean wouldDisconnectCity(PlotId plotId, Set<PlotId> ownedPlots) {
+        Set<PlotId> remaining = new LinkedHashSet<>(ownedPlots);
+        remaining.remove(plotId);
+        if (remaining.isEmpty()) {
+            return false;
+        }
+
+        PlotId townHallPlot = new PlotId(plotId.cityId(), 0, 0);
+        if (!remaining.contains(townHallPlot)) {
+            // Sollte praktisch nie eintreten (Rathaus-Plot ist STARTING_CITY, nie verkäuflich) —
+            // ohne Rathaus-Plot als Wurzel lässt sich Konnektivität nicht sinnvoll prüfen.
+            return false;
+        }
+
+        Set<PlotId> visited = new LinkedHashSet<>();
+        Deque<PlotId> queue = new ArrayDeque<>();
+        queue.add(townHallPlot);
+        visited.add(townHallPlot);
+        while (!queue.isEmpty()) {
+            PlotId current = queue.poll();
+            for (PlotId neighbor : new PlotId[]{
+                    new PlotId(current.cityId(), current.plotDx() + 1, current.plotDz()),
+                    new PlotId(current.cityId(), current.plotDx() - 1, current.plotDz()),
+                    new PlotId(current.cityId(), current.plotDx(), current.plotDz() + 1),
+                    new PlotId(current.cityId(), current.plotDx(), current.plotDz() - 1)
+            }) {
+                if (remaining.contains(neighbor) && visited.add(neighbor)) {
+                    queue.add(neighbor);
+                }
+            }
+        }
+        return visited.size() != remaining.size();
     }
 
     /**
@@ -344,7 +507,11 @@ public final class PlotManager {
      */
     public static long refundOf(MinecraftServer server, PlotId plotId) {
         Plot plot = data(server).plots().get(plotId);
-        if (plot == null || evaluateSale(plot.status()) != SaleResult.SUCCESS) {
+        if (plot == null) {
+            return 0L;
+        }
+        Set<PlotId> ownedPlots = ownedPlotIdsOf(server, plotId.cityId());
+        if (evaluateSale(plotId, plot.status(), ownedPlots) != SaleResult.SUCCESS) {
             return 0L;
         }
         return Math.round(plot.purchasePrice() * CommonConfig.LAND.sellRefundShare.get());
@@ -355,9 +522,8 @@ public final class PlotManager {
      * plotSizeChunks} Chunks über {@link LandManager#releaseChunk} frei, entfernt den {@link Plot}-
      * Datensatz, zahlt eine Rückerstattung ({@code config: land.sellRefundShare} des ursprünglichen
      * Kaufpreises) über {@link EconomyManager#deposit} und postet ein einzelnes
-     * {@link PlotSoldEvent}. Prüft absichtlich KEINE Konnektivität (ob der Verkauf die restliche
-     * Stadt in unzusammenhängende Teile zerlegen würde) — bewusste Vereinfachung für diesen
-     * Durchgang.
+     * {@link PlotSoldEvent}. {@link #evaluateSale} lehnt Verkäufe ab, die die restliche Stadt vom
+     * Rathaus-Plot trennen würden (siehe {@link #wouldDisconnectCity}).
      */
     public static SaleResult sell(MinecraftServer server, CityId cityId, PlotId plotId) {
         Optional<City> city = CityManager.byId(server, cityId);
@@ -366,7 +532,8 @@ public final class PlotManager {
         }
 
         Plot plot = data(server).plots().get(plotId);
-        SaleResult result = evaluateSale(plot == null ? null : plot.status());
+        Set<PlotId> ownedPlots = ownedPlotIdsOf(server, cityId);
+        SaleResult result = evaluateSale(plotId, plot == null ? null : plot.status(), ownedPlots);
         if (result != SaleResult.SUCCESS) {
             return result;
         }
