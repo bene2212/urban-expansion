@@ -1,8 +1,7 @@
 package com.urbanexpansion.ui;
 
-import com.minecolonies.api.colony.IColony;
-import com.minecolonies.api.colony.IColonyManager;
 import com.urbanexpansion.city.CityId;
+import com.urbanexpansion.city.MineColoniesCityContextResolver;
 import com.urbanexpansion.finance.LoanManager;
 import com.urbanexpansion.network.DashboardPayload;
 import com.urbanexpansion.network.RequestRepayLoanPayload;
@@ -33,16 +32,10 @@ public final class ServerLoanActionHandler {
 
     private static void withCity(LoanAction action, IPayloadContext context) {
         ServerPlayer player = (ServerPlayer) context.player();
-        IColony colony = IColonyManager.getInstance().getIColonyByOwner(player.serverLevel(), player);
-        if (colony == null) {
-            return;
-        }
-
-        CityId cityId = new CityId(colony.getDimension(), colony.getID());
-        action.run(player.getServer(), cityId);
-
-        DashboardCommand.buildSnapshotFor(player.getServer(), colony)
-                .ifPresent(snapshot -> PacketDistributor.sendToPlayer(player, snapshot));
+        MineColoniesCityContextResolver.INSTANCE.ownedCityOf(player).ifPresent(cityContext -> {
+            action.run(player.getServer(), cityContext.cityId());
+            PacketDistributor.sendToPlayer(player, DashboardCommand.buildSnapshotFor(player.getServer(), cityContext));
+        });
     }
 
     @FunctionalInterface

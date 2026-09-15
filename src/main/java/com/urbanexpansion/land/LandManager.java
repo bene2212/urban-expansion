@@ -61,11 +61,15 @@ public final class LandManager {
      * Posten eines passenden Events bleibt Sache des Aufrufers: {@code PlotManager#purchase} ruft
      * diese Methode neunmal auf (einmal je Chunk eines 3×3-Plots) und postet anschliessend ein
      * einzelnes, plot-granulares {@code PlotClaimedEvent}, statt neun einzelner Chunk-Events.
+     * Gibt {@link Optional#empty()} zurück, wenn Dimension oder MineColonies-Claim nicht sicher
+     * verfügbar sind; in diesem Fall wird kein eigener Chunkdatensatz geschrieben.
      */
-    public static LandPlot claimChunk(MinecraftServer server, CityId cityId, ChunkKey chunk) {
-        LandPlot plot = record(server, cityId, chunk);
-        MineColoniesClaimSync.claim(server.getLevel(chunk.dimension()), chunk.pos(), cityId.colonyId());
-        return plot;
+    public static Optional<LandPlot> claimChunk(MinecraftServer server, CityId cityId, ChunkKey chunk) {
+        ServerLevel level = server.getLevel(chunk.dimension());
+        if (level == null || !MineColoniesClaimSync.claim(level, chunk.pos(), cityId.colonyId())) {
+            return Optional.empty();
+        }
+        return Optional.of(record(server, cityId, chunk));
     }
 
     /**
