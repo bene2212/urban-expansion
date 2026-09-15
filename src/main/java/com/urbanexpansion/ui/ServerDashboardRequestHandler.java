@@ -1,14 +1,11 @@
 package com.urbanexpansion.ui;
 
-import com.minecolonies.api.colony.IColony;
-import com.minecolonies.api.colony.IColonyManager;
+import com.urbanexpansion.city.MineColoniesCityContextResolver;
 import com.urbanexpansion.network.DashboardPayload;
 import com.urbanexpansion.network.RequestDashboardPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
-
-import java.util.Optional;
 
 /**
  * Serverseitiger Handler für {@link RequestDashboardPayload}: gleiches Ergebnis wie
@@ -24,12 +21,8 @@ public final class ServerDashboardRequestHandler {
 
     public static void handle(RequestDashboardPayload payload, IPayloadContext context) {
         ServerPlayer player = (ServerPlayer) context.player();
-        IColony colony = IColonyManager.getInstance().getIColonyByOwner(player.serverLevel(), player);
-        if (colony == null) {
-            return;
-        }
-
-        Optional<DashboardPayload> snapshot = DashboardCommand.buildSnapshotFor(player.getServer(), colony);
-        snapshot.ifPresent(dashboardPayload -> PacketDistributor.sendToPlayer(player, dashboardPayload));
+        MineColoniesCityContextResolver.INSTANCE.ownedCityOf(player)
+                .map(cityContext -> DashboardCommand.buildSnapshotFor(player.getServer(), cityContext))
+                .ifPresent(snapshot -> PacketDistributor.sendToPlayer(player, snapshot));
     }
 }

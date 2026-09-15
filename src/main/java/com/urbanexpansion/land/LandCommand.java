@@ -149,6 +149,7 @@ public final class LandCommand {
             case NOT_ADJACENT -> "urbanexpansion.land.buy.notAdjacent";
             case LIMIT_REACHED -> "urbanexpansion.land.buy.limitReached";
             case INSUFFICIENT_FUNDS -> "urbanexpansion.land.buy.insufficientFunds";
+            case CLAIM_FAILED -> "urbanexpansion.land.buy.claimFailed";
             case CITY_NOT_FOUND -> "urbanexpansion.land.buy.cityNotFound";
             case SUCCESS -> throw new IllegalArgumentException("SUCCESS has no failure message");
         };
@@ -159,6 +160,9 @@ public final class LandCommand {
             case NOT_OWNED -> "urbanexpansion.land.sell.notOwned";
             case CANNOT_SELL_STARTING_PLOT -> "urbanexpansion.land.sell.cannotSellStartingPlot";
             case WOULD_DISCONNECT_CITY -> "urbanexpansion.land.sell.wouldDisconnectCity";
+            case PROTECTED_BUILDING -> "urbanexpansion.land.sell.protectedBuilding";
+            case PROTECTED_WORK_ORDER -> "urbanexpansion.land.sell.protectedWorkOrder";
+            case RELEASE_FAILED -> "urbanexpansion.land.sell.releaseFailed";
             case CITY_NOT_FOUND -> "urbanexpansion.land.sell.cityNotFound";
             case SUCCESS -> throw new IllegalArgumentException("SUCCESS has no failure message");
         };

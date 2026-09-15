@@ -35,23 +35,31 @@ public final class MineColoniesClaimSync {
 
     /**
      * Ordnet den gegebenen Chunk in MineColonies der Kolonie mit {@code colonyId} zu.
+     *
+     * @return {@code true}, wenn der Claim gesetzt oder bereits derselben Kolonie zugeordnet war
      */
-    public static void claim(ServerLevel level, ChunkPos pos, int colonyId) {
+    public static boolean claim(ServerLevel level, ChunkPos pos, int colonyId) {
         IColonyManager colonyManager = IMinecoloniesAPI.getInstance().getColonyManager();
         IColony colony = colonyManager.getColonyByDimension(colonyId, level.dimension());
         if (!(colony instanceof Colony colonyImpl)) {
             LOGGER.warn("Konnte Chunk {} nicht Kolonie {} zuordnen: Kolonie nicht gefunden.", pos, colonyId);
-            return;
+            return false;
         }
 
         LevelChunk chunk = level.getChunk(pos.x, pos.z);
         IChunkClaimData claimData = colonyManager.getClaimData(level.dimension(), pos);
+        if (claimData != null && claimData.getOwningColony() != 0 && claimData.getOwningColony() != colonyId) {
+            LOGGER.warn("Konnte Chunk {} nicht Kolonie {} zuordnen: bereits von Kolonie {} beansprucht.",
+                    pos, colonyId, claimData.getOwningColony());
+            return false;
+        }
         if (claimData == null) {
             ChunkClaimData freshClaimData = new ChunkClaimData();
             colonyManager.addNewChunk(colonyImpl, pos, freshClaimData);
             claimData = freshClaimData;
         }
         claimData.setOwningColony(colonyId, chunk);
+        return true;
     }
 
     /**
@@ -63,6 +71,18 @@ public final class MineColoniesClaimSync {
             return;
         }
         claimData.reset(level.getChunk(pos.x, pos.z));
+    }
+
+    /** Ob MineColonies den Chunk bereits irgendeiner Kolonie zuordnet. */
+    public static boolean isClaimed(ServerLevel level, ChunkPos pos) {
+        return owningColony(level, pos) != 0;
+    }
+
+    /** Die autoritative MineColonies-Colony-ID des Chunks oder {@code 0} bei keinem Claim. */
+    public static int owningColony(ServerLevel level, ChunkPos pos) {
+        IChunkClaimData claimData = IMinecoloniesAPI.getInstance().getColonyManager()
+                .getClaimData(level.dimension(), pos);
+        return claimData == null ? 0 : claimData.getOwningColony();
     }
 
     /**

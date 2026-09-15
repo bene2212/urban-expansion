@@ -81,18 +81,24 @@
 
   "urbanexpansion.land.noColony": "You do not own a colony.",
   "urbanexpansion.land.buy.success": "Plot purchased for %s coins.",
+  "urbanexpansion.land.buy.successShort": "Plot purchased.",
   "urbanexpansion.land.buy.alreadyOwned": "This plot is already owned.",
   "urbanexpansion.land.buy.notAdjacent": "This plot does not border any of your city's land.",
   "urbanexpansion.land.buy.limitReached": "Your city has reached its plot limit.",
   "urbanexpansion.land.buy.insufficientFunds": "Your city treasury cannot afford this plot.",
+  "urbanexpansion.land.buy.claimFailed": "The plot could not be claimed safely. No costs were charged.",
   "urbanexpansion.land.buy.cityNotFound": "Could not find your city's data.",
   "urbanexpansion.land.info.owned": "This plot belongs to %s.",
   "urbanexpansion.land.info.unclaimed": "This plot is unclaimed.",
   "urbanexpansion.land.info.unclaimedWithPrice": "This plot is unclaimed. Price for your city: %s coins.",
   "urbanexpansion.land.sell.success": "Plot sold for %s coins.",
+  "urbanexpansion.land.sell.successShort": "Plot sold.",
   "urbanexpansion.land.sell.notOwned": "This plot is not owned by your city.",
   "urbanexpansion.land.sell.cannotSellStartingPlot": "Starting-area plots cannot be sold.",
   "urbanexpansion.land.sell.wouldDisconnectCity": "Selling this plot would cut off other plots of your city from the town hall.",
+  "urbanexpansion.land.sell.protectedBuilding": "This plot contains a MineColonies building and cannot be sold.",
+  "urbanexpansion.land.sell.protectedWorkOrder": "This plot overlaps a MineColonies work order and cannot be sold.",
+  "urbanexpansion.land.sell.releaseFailed": "The plot could not be released safely. The sale was cancelled.",
   "urbanexpansion.land.sell.cityNotFound": "Could not find your city's data.",
 
   "urbanexpansion.economy.treasury.deposited": "Deposited %s coins into the city treasury.",
@@ -171,5 +177,6 @@
   "urbanexpansion.ui.plots.detail.priceValue": "%s coins",
   "urbanexpansion.ui.plots.detail.buyButton": "Buy Plot",
   "urbanexpansion.ui.plots.detail.sellButton": "Sell Plot",
+  "urbanexpansion.ui.plots.detail.confirmSaleButton": "Confirm Sale",
   "urbanexpansion.ui.plots.detail.startingHint": "This plot belongs to your city's free starting area and cannot be sold."
 }
