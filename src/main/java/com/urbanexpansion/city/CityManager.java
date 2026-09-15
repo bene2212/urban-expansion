@@ -8,6 +8,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
 
 import java.util.Collection;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -51,6 +52,19 @@ public final class CityManager {
 
     public static Optional<City> byId(MinecraftServer server, CityId id) {
         return Optional.ofNullable(data(server).cities().get(id));
+    }
+
+    /**
+     * Aktualisiert den lediglich für Anzeige und Persistenz gehaltenen Stadtnamen aus
+     * MineColonies. MineColonies bleibt dabei die autoritative Quelle; unveränderte Namen lösen
+     * keinen unnötigen SavedData-Schreibvorgang aus.
+     */
+    public static void updateName(MinecraftServer server, CityId id, String name) {
+        City city = data(server).cities().get(id);
+        if (city != null && !Objects.equals(city.name(), name)) {
+            city.setName(name);
+            data(server).setDirty();
+        }
     }
 
     /**

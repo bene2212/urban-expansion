@@ -54,6 +54,16 @@ class CityTest {
     }
 
     @Test
+    void updatedMineColoniesNameRoundTripsThroughNbt() {
+        City city = exampleCity();
+        city.setName("Neuer Koloniename");
+
+        City loaded = City.load(city.save(new CompoundTag()), null);
+
+        assertEquals("Neuer Koloniename", loaded.name());
+    }
+
+    @Test
     void loadFallsBackToLegacyRadiusWhenNewFieldsAreMissing() {
         CompoundTag tag = new CompoundTag();
         tag.put("id", new CityId(Level.OVERWORLD, 1).save(new CompoundTag()));
