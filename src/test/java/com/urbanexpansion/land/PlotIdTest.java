@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -16,6 +17,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * (minX=townHallChunkX-7/maxX=+7 bei 15×15-Gründungsgebiet/plotSizeChunks=3).
  */
 class PlotIdTest {
+
+    @Test
+    void belongsOnlyToItsEmbeddedCity() {
+        CityId city = new CityId(Level.OVERWORLD, 42);
+        PlotId plot = new PlotId(city, 2, -3);
+
+        assertTrue(plot.belongsTo(city));
+        assertFalse(plot.belongsTo(new CityId(Level.OVERWORLD, 43)));
+    }
 
     private static final CityId CITY = new CityId(Level.OVERWORLD, 1);
     private static final ChunkPos TOWN_HALL_CHUNK = new ChunkPos(100, 100);

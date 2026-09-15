@@ -16,6 +16,13 @@ public record PlotId(CityId cityId, int plotDx, int plotDz) {
     private static final String KEY_PLOT_DX = "plotDx";
     private static final String KEY_PLOT_DZ = "plotDz";
 
+    /**
+     * Prüft explizit, ob dieser relative Plotbezeichner zum erwarteten Stadtkontext gehört.
+     */
+    public boolean belongsTo(CityId expectedCityId) {
+        return cityId.equals(expectedCityId);
+    }
+
     public CompoundTag save(CompoundTag tag) {
         tag.put(KEY_CITY_ID, cityId.save(new CompoundTag()));
         tag.putInt(KEY_PLOT_DX, plotDx);

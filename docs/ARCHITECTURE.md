@@ -1,7 +1,7 @@
 # Architektur und Bestandsaufnahme
 
 Stand: 15. September 2026  
-Sprintbezug: **Phase A, Aufgaben 1–3 – Architektur und gemeinsame City-Datenschicht**
+Sprintbezug: **Phase A und Phase B/Aufgabe 4 – Architektur und Grundstücksaudit**
 
 ## 1. Zweck und Systemgrenze
 
@@ -159,6 +159,12 @@ Startplot-Verkauf und eine Trennung der Stadt, prüft aber **noch nicht**, ob Mi
 oder andere schützenswerte Strukturen auf dem Plot liegen. Aufgabe 6 muss diese Lücke vor einem
 vollwertigen Verkauf schließen.
 
+Der vollständige Datenmodell-, Persistenz-, Netzwerk- und GUI-Audit steht in
+[`PLOT_SYSTEM_AUDIT.md`](PLOT_SYSTEM_AUDIT.md). Dabei wurden insbesondere die fehlende atomare
+Mutation, nicht erzwungene Config-Rasterinvarianten und fehlendes Action-Feedback bestätigt. Als
+sichere Korrekturen lehnt die öffentliche Fassade nun abweichende City-/Plot-Identitäten vor jeder
+Mutation ab und schützt die Plotlimitberechnung gegen Integer-Überlauf.
+
 ## 8. Netzwerk und Berechtigungen
 
 NeoForge Custom Payloads bilden zwei Snapshot-Kanäle (Dashboard, Plots) und sechs Requests
@@ -274,14 +280,14 @@ nicht, dass die unten dokumentierten Schulden erledigt sind.
 
 ## 13. Empfohlene Reihenfolge ab hier
 
-Phase A mit den Sprint-Aufgaben 1 bis 3 ist abgeschlossen. Der nächste Schritt ist
-**Aufgabe 4 – Bestehendes Grundstückssystem auditieren**:
+Phase A sowie der Grundstücksaudit aus Aufgabe 4 sind abgeschlossen. Der nächste Schritt ist
+**Aufgabe 5 – Grundstückskauf robust fertigstellen**:
 
-1. Datenmodell und Plot-/Chunk-Koordinaten gegen die Projektregeln prüfen,
-2. Besitz, Preise und Colony-Zuordnung über alle Kaufpfade vergleichen,
-3. Persistenz und Claim-Synchronisierung auf Inkonsistenzen untersuchen,
-4. Netzwerk-Snapshots und GUI-Anbindung nachvollziehen,
-5. nur kleine sichere Korrekturen durchführen und größere Probleme für Aufgabe 5/6 abgrenzen.
+1. alle Plot-, Chunk- und Claim-Voraussetzungen vor der Kassenbuchung prüfen,
+2. Preisberechnung gegen numerischen Überlauf absichern,
+3. einen Kompensationspfad für Fehler nach der Abbuchung definieren,
+4. Startgebiets-/Plotgrößen-Invarianten migrationssicher festlegen,
+5. strukturierte Kaufresultate bis zur UI transportieren.
 
 Große Refactorings, Zonen, neue 3D-Funktionen oder Management-Ansichten werden in diesem Schritt
 bewusst nicht vorgezogen.

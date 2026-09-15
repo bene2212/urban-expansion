@@ -203,4 +203,10 @@ class PlotManagerTest {
         // Rathaus wurde z.B. gerade erst platziert (Level 0) - kein negativer Bonus.
         assertEquals(30, PlotManager.effectiveMaxPlots(30, 0, 5));
     }
+
+    @Test
+    void effectiveMaxPlotsSaturatesInsteadOfOverflowing() {
+        assertEquals(Integer.MAX_VALUE,
+                PlotManager.effectiveMaxPlots(Integer.MAX_VALUE, Integer.MAX_VALUE, 1000));
+    }
 }
