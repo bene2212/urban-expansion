@@ -81,18 +81,24 @@
 
   "urbanexpansion.land.noColony": "Du besitzt keine Kolonie.",
   "urbanexpansion.land.buy.success": "Grundstück für %s Münzen gekauft.",
+  "urbanexpansion.land.buy.successShort": "Grundstück gekauft.",
   "urbanexpansion.land.buy.alreadyOwned": "Dieses Grundstück gehört bereits jemandem.",
   "urbanexpansion.land.buy.notAdjacent": "Dieses Grundstück grenzt an kein Grundstück deiner Stadt.",
   "urbanexpansion.land.buy.limitReached": "Deine Stadt hat ihr Grundstückslimit erreicht.",
   "urbanexpansion.land.buy.insufficientFunds": "Die Stadtkasse kann sich dieses Grundstück nicht leisten.",
+  "urbanexpansion.land.buy.claimFailed": "Das Grundstück konnte nicht sicher beansprucht werden. Es wurden keine Kosten berechnet.",
   "urbanexpansion.land.buy.cityNotFound": "Die Daten deiner Stadt konnten nicht gefunden werden.",
   "urbanexpansion.land.info.owned": "Dieses Grundstück gehört %s.",
   "urbanexpansion.land.info.unclaimed": "Dieses Grundstück ist unbeansprucht.",
   "urbanexpansion.land.info.unclaimedWithPrice": "Dieses Grundstück ist unbeansprucht. Preis für deine Stadt: %s Münzen.",
   "urbanexpansion.land.sell.success": "Grundstück für %s Münzen verkauft.",
+  "urbanexpansion.land.sell.successShort": "Grundstück verkauft.",
   "urbanexpansion.land.sell.notOwned": "Dieses Grundstück gehört nicht deiner Stadt.",
   "urbanexpansion.land.sell.cannotSellStartingPlot": "Grundstücke im Gründungsgebiet können nicht verkauft werden.",
   "urbanexpansion.land.sell.wouldDisconnectCity": "Dieser Verkauf würde andere Grundstücke deiner Stadt vom Rathaus abtrennen.",
+  "urbanexpansion.land.sell.protectedBuilding": "Dieses Grundstück enthält ein MineColonies-Gebäude und kann nicht verkauft werden.",
+  "urbanexpansion.land.sell.protectedWorkOrder": "Dieses Grundstück überschneidet sich mit einem MineColonies-Bauauftrag und kann nicht verkauft werden.",
+  "urbanexpansion.land.sell.releaseFailed": "Das Grundstück konnte nicht sicher freigegeben werden. Der Verkauf wurde abgebrochen.",
   "urbanexpansion.land.sell.cityNotFound": "Die Daten deiner Stadt konnten nicht gefunden werden.",
 
   "urbanexpansion.economy.treasury.deposited": "%s Münzen in die Stadtkasse eingezahlt.",
@@ -171,5 +177,6 @@
   "urbanexpansion.ui.plots.detail.priceValue": "%s Münzen",
   "urbanexpansion.ui.plots.detail.buyButton": "Grundstück kaufen",
   "urbanexpansion.ui.plots.detail.sellButton": "Grundstück verkaufen",
+  "urbanexpansion.ui.plots.detail.confirmSaleButton": "Verkauf bestätigen",
   "urbanexpansion.ui.plots.detail.startingHint": "Dieses Grundstück gehört zum kostenlosen Gründungsgebiet deiner Stadt und kann nicht verkauft werden."
 }

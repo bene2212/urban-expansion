@@ -3,6 +3,7 @@ package com.urbanexpansion.land;
 import com.minecolonies.api.IMinecoloniesAPI;
 import com.minecolonies.api.colony.IColony;
 import com.minecolonies.api.colony.buildings.IBuilding;
+import com.mojang.logging.LogUtils;
 import com.urbanexpansion.city.City;
 import com.urbanexpansion.city.CityId;
 import com.urbanexpansion.city.CityManager;
@@ -21,10 +22,13 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.neoforged.neoforge.common.NeoForge;
+import org.slf4j.Logger;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
@@ -38,6 +42,7 @@ import java.util.Set;
  */
 public final class PlotManager {
 
+    private static final Logger LOGGER = LogUtils.getLogger();
     private static final String DATA_ID = "urbanexpansion_plots";
     private static final SavedData.Factory<PlotSavedData> FACTORY =
             new SavedData.Factory<>(PlotSavedData::create, PlotSavedData::load);
@@ -55,6 +60,7 @@ public final class PlotManager {
         NOT_ADJACENT,
         LIMIT_REACHED,
         INSUFFICIENT_FUNDS,
+        CLAIM_FAILED,
         CITY_NOT_FOUND
     }
 
@@ -66,6 +72,9 @@ public final class PlotManager {
         NOT_OWNED,
         CANNOT_SELL_STARTING_PLOT,
         WOULD_DISCONNECT_CITY,
+        PROTECTED_BUILDING,
+        PROTECTED_WORK_ORDER,
+        RELEASE_FAILED,
         CITY_NOT_FOUND
     }
 
@@ -379,8 +388,15 @@ public final class PlotManager {
      * {@link EconomyManager#withdraw} von der Stadtkasse ab, beansprucht anschliessend alle
      * {@code plotSizeChunks × plotSizeChunks} Chunks des Plots über {@link LandManager#claimChunk}
      * und postet ein einzelnes {@link PlotClaimedEvent} (statt eines Events je Chunk).
+     * Sämtliche Welt-/Land-Value-Abfragen erfolgen vor der Abbuchung. Schlägt danach ein
+     * MineColonies-Claim fehl, werden bereits gesetzte Chunks rückwärts freigegeben und der volle
+     * Preis erstattet.
+     *
+     * @throws IllegalArgumentException wenn {@code plotId} eine andere Stadt als {@code cityId}
+     *                                  referenziert
      */
     public static PurchaseResult purchase(MinecraftServer server, CityId cityId, PlotId plotId) {
+        requireSameCity(cityId, plotId);
         Optional<City> city = CityManager.byId(server, cityId);
         if (city.isEmpty()) {
             return PurchaseResult.CITY_NOT_FOUND;
@@ -407,22 +423,43 @@ public final class PlotManager {
         int maxPlots = effectiveMaxPlots(
                 CommonConfig.LAND.maxPlotsPerCity.get(), townHallLevel, CommonConfig.LAND.plotsPerTownHallLevel.get());
 
+        ServerLevel level = server.getLevel(cityId.dimension());
+        if (level == null || colony == null) {
+            return PurchaseResult.CLAIM_FAILED;
+        }
+        for (ChunkKey chunk : chunks) {
+            if (MineColoniesClaimSync.isClaimed(level, chunk.pos())) {
+                return PurchaseResult.CLAIM_FAILED;
+            }
+        }
+
         long price = priceOf(server, plotId, city.get().center(), plotSize);
         PurchaseResult result = evaluatePurchase(plotId, ownedPlots, alreadyOwned, maxPlots, city.get().treasuryBalance(), price);
         if (result != PurchaseResult.SUCCESS) {
             return result;
         }
 
+        Set<Block> roadBlocks = SupplyCalculator.roadBlocks();
+        long landValue = landValueOfPlot(level, plotId, townHallChunk, plotSize, city.get().center(), roadBlocks);
+
         if (EconomyManager.withdraw(server, cityId, price) != EconomyManager.TransactionResult.SUCCESS) {
             return PurchaseResult.INSUFFICIENT_FUNDS;
         }
 
-        Set<Block> roadBlocks = SupplyCalculator.roadBlocks();
-        long landValue = 0;
-        for (ChunkKey chunk : chunks) {
-            LandManager.claimChunk(server, cityId, chunk);
-            ServerLevel level = server.getLevel(chunk.dimension());
-            landValue += landValueOfChunk(level, chunk, city.get().center(), roadBlocks);
+        List<ChunkKey> claimedChunks = new ArrayList<>();
+        try {
+            for (ChunkKey chunk : chunks) {
+                if (LandManager.claimChunk(server, cityId, chunk).isEmpty()) {
+                    rollbackPurchase(server, cityId, claimedChunks, price);
+                    return PurchaseResult.CLAIM_FAILED;
+                }
+                claimedChunks.add(chunk);
+            }
+        } catch (RuntimeException exception) {
+            LOGGER.error("Grundstückskauf {} für Stadt {} beim Claim fehlgeschlagen; Änderungen werden kompensiert.",
+                    plotId, cityId, exception);
+            rollbackPurchase(server, cityId, claimedChunks, price);
+            return PurchaseResult.CLAIM_FAILED;
         }
 
         Plot plot = new Plot(plotId, PlotStatus.OWNED, price, landValue, System.currentTimeMillis());
@@ -432,6 +469,23 @@ public final class PlotManager {
         NeoForge.EVENT_BUS.post(new PlotClaimedEvent(plot));
 
         return PurchaseResult.SUCCESS;
+    }
+
+    private static void rollbackPurchase(MinecraftServer server, CityId cityId, List<ChunkKey> claimedChunks, long price) {
+        for (int index = claimedChunks.size() - 1; index >= 0; index--) {
+            ChunkKey chunk = claimedChunks.get(index);
+            try {
+                LandManager.releaseChunk(server, chunk);
+            } catch (RuntimeException exception) {
+                LOGGER.error("Konnte Chunk {} beim Rollback des Grundstückskaufs für Stadt {} nicht freigeben.",
+                        chunk, cityId, exception);
+            }
+        }
+
+        if (EconomyManager.deposit(server, cityId, price) != EconomyManager.TransactionResult.SUCCESS) {
+            LOGGER.error("Konnte {} Coins beim Rollback des Grundstückskaufs für Stadt {} nicht erstatten.",
+                    price, cityId);
+        }
     }
 
     /**
@@ -455,6 +509,23 @@ public final class PlotManager {
             return SaleResult.WOULD_DISCONNECT_CITY;
         }
         return SaleResult.SUCCESS;
+    }
+
+    /**
+     * Ergänzt die reine Verkaufslogik um die autoritative MineColonies-Strukturprüfung.
+     */
+    public static SaleResult evaluateSale(City city, IColony colony, Plot plot, Set<PlotId> ownedPlots) {
+        SaleResult basicResult = evaluateSale(plot.id(), plot.status(), ownedPlots);
+        if (basicResult != SaleResult.SUCCESS) {
+            return basicResult;
+        }
+
+        Set<ChunkKey> chunks = chunksOf(plot.id(), new ChunkPos(city.center()), city.plotSizeChunks());
+        return switch (PlotStructureGuard.protectionOf(colony, chunks)) {
+            case NONE -> SaleResult.SUCCESS;
+            case BUILDING -> SaleResult.PROTECTED_BUILDING;
+            case WORK_ORDER -> SaleResult.PROTECTED_WORK_ORDER;
+        };
     }
 
     /**
@@ -523,9 +594,14 @@ public final class PlotManager {
      * Datensatz, zahlt eine Rückerstattung ({@code config: land.sellRefundShare} des ursprünglichen
      * Kaufpreises) über {@link EconomyManager#deposit} und postet ein einzelnes
      * {@link PlotSoldEvent}. {@link #evaluateSale} lehnt Verkäufe ab, die die restliche Stadt vom
-     * Rathaus-Plot trennen würden (siehe {@link #wouldDisconnectCity}).
+     * Rathaus-Plot trennen würden (siehe {@link #wouldDisconnectCity}). MineColonies-Gebäude und
+     * Work Orders, deren reale Bounds den Plot schneiden, sperren den Verkauf ebenfalls.
+     *
+     * @throws IllegalArgumentException wenn {@code plotId} eine andere Stadt als {@code cityId}
+     *                                  referenziert
      */
     public static SaleResult sell(MinecraftServer server, CityId cityId, PlotId plotId) {
+        requireSameCity(cityId, plotId);
         Optional<City> city = CityManager.byId(server, cityId);
         if (city.isEmpty()) {
             return SaleResult.CITY_NOT_FOUND;
@@ -538,11 +614,38 @@ public final class PlotManager {
             return result;
         }
 
+        IColony colony = IMinecoloniesAPI.getInstance().getColonyManager()
+                .getColonyByDimension(cityId.colonyId(), cityId.dimension());
+        if (colony == null) {
+            return SaleResult.CITY_NOT_FOUND;
+        }
+        result = evaluateSale(city.get(), colony, plot, ownedPlots);
+        if (result != SaleResult.SUCCESS) {
+            return result;
+        }
+
         long refund = refundOf(server, plotId);
 
         ChunkPos townHallChunk = new ChunkPos(city.get().center());
-        for (ChunkKey chunk : chunksOf(plotId, townHallChunk, city.get().plotSizeChunks())) {
-            LandManager.releaseChunk(server, chunk);
+        Set<ChunkKey> plotChunks = chunksOf(plotId, townHallChunk, city.get().plotSizeChunks());
+        ServerLevel level = server.getLevel(cityId.dimension());
+        if (level == null || plotChunks.stream().anyMatch(chunk ->
+                !LandManager.ownerOf(server, chunk).map(cityId::equals).orElse(false)
+                        || MineColoniesClaimSync.owningColony(level, chunk.pos()) != cityId.colonyId())) {
+            return SaleResult.RELEASE_FAILED;
+        }
+
+        List<ChunkKey> releasedChunks = new ArrayList<>();
+        try {
+            for (ChunkKey chunk : plotChunks) {
+                LandManager.releaseChunk(server, chunk);
+                releasedChunks.add(chunk);
+            }
+        } catch (RuntimeException exception) {
+            LOGGER.error("Grundstücksverkauf {} für Stadt {} bei der Freigabe fehlgeschlagen; Änderungen werden kompensiert.",
+                    plotId, cityId, exception);
+            rollbackSale(server, cityId, releasedChunks);
+            return SaleResult.RELEASE_FAILED;
         }
 
         data(server).plots().remove(plotId);
@@ -553,6 +656,32 @@ public final class PlotManager {
         NeoForge.EVENT_BUS.post(new PlotSoldEvent(plot, refund));
 
         return SaleResult.SUCCESS;
+    }
+
+    private static void rollbackSale(MinecraftServer server, CityId cityId, List<ChunkKey> releasedChunks) {
+        for (ChunkKey chunk : releasedChunks) {
+            try {
+                if (LandManager.claimChunk(server, cityId, chunk).isEmpty()) {
+                    LOGGER.error("Konnte Chunk {} beim Rollback des Grundstücksverkaufs für Stadt {} nicht erneut beanspruchen.",
+                            chunk, cityId);
+                }
+            } catch (RuntimeException exception) {
+                LOGGER.error("Konnte Chunk {} beim Rollback des Grundstücksverkaufs für Stadt {} nicht erneut beanspruchen.",
+                        chunk, cityId, exception);
+            }
+        }
+    }
+
+    /**
+     * Schützt die öffentliche Mutations-API vor versehentlich gemischten Stadt- und Plot-IDs.
+     * Netzwerkhandler konstruieren die Plot-ID bereits aus dem serverseitigen {@code CityContext};
+     * weitere API-Nutzer erhalten bei einem Programmierfehler einen frühen, eindeutigen Fehler,
+     * bevor Kasse, Plot- oder Chunkdaten verändert werden.
+     */
+    private static void requireSameCity(CityId cityId, PlotId plotId) {
+        if (!plotId.cityId().equals(cityId)) {
+            throw new IllegalArgumentException("Plot gehört nicht zur angegebenen Stadt");
+        }
     }
 
     private static PlotSavedData data(MinecraftServer server) {
