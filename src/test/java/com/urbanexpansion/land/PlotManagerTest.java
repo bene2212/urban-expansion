@@ -8,6 +8,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PlotManagerTest {
@@ -202,5 +203,19 @@ class PlotManagerTest {
     void effectiveMaxPlotsTreatsLevelBelow1AsLevel1() {
         // Rathaus wurde z.B. gerade erst platziert (Level 0) - kein negativer Bonus.
         assertEquals(30, PlotManager.effectiveMaxPlots(30, 0, 5));
+    }
+
+    @Test
+    void purchaseRejectsPlotFromAnotherCityBeforeMutation() {
+        PlotId foreignPlot = new PlotId(new CityId(Level.OVERWORLD, 2), 1, 0);
+
+        assertThrows(IllegalArgumentException.class, () -> PlotManager.purchase(null, CITY, foreignPlot));
+    }
+
+    @Test
+    void saleRejectsPlotFromAnotherCityBeforeMutation() {
+        PlotId foreignPlot = new PlotId(new CityId(Level.OVERWORLD, 2), 1, 0);
+
+        assertThrows(IllegalArgumentException.class, () -> PlotManager.sell(null, CITY, foreignPlot));
     }
 }

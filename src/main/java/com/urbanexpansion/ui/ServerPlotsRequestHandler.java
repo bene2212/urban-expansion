@@ -1,14 +1,11 @@
 package com.urbanexpansion.ui;
 
-import com.minecolonies.api.colony.IColony;
-import com.minecolonies.api.colony.IColonyManager;
+import com.urbanexpansion.city.MineColoniesCityContextResolver;
 import com.urbanexpansion.network.PlotsPayload;
 import com.urbanexpansion.network.RequestPlotsPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
-
-import java.util.Optional;
 
 /**
  * Serverseitiger Handler für {@link RequestPlotsPayload}: gleiches Ergebnis wie
@@ -24,12 +21,8 @@ public final class ServerPlotsRequestHandler {
 
     public static void handle(RequestPlotsPayload payload, IPayloadContext context) {
         ServerPlayer player = (ServerPlayer) context.player();
-        IColony colony = IColonyManager.getInstance().getIColonyByOwner(player.serverLevel(), player);
-        if (colony == null) {
-            return;
-        }
-
-        Optional<PlotsPayload> snapshot = PlotsCommand.buildSnapshotFor(player.getServer(), colony);
-        snapshot.ifPresent(plotsPayload -> PacketDistributor.sendToPlayer(player, plotsPayload));
+        MineColoniesCityContextResolver.INSTANCE.ownedCityOf(player)
+                .map(cityContext -> PlotsCommand.buildSnapshotFor(player.getServer(), cityContext))
+                .ifPresent(snapshot -> PacketDistributor.sendToPlayer(player, snapshot));
     }
 }
