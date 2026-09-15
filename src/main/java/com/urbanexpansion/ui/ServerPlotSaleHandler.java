@@ -1,12 +1,11 @@
 package com.urbanexpansion.ui;
 
-import com.minecolonies.api.colony.IColony;
-import com.minecolonies.api.colony.IColonyManager;
-import com.urbanexpansion.city.CityId;
+import com.urbanexpansion.city.MineColoniesCityContextResolver;
 import com.urbanexpansion.land.PlotId;
 import com.urbanexpansion.land.PlotManager;
 import com.urbanexpansion.network.PlotsPayload;
 import com.urbanexpansion.network.RequestPlotSalePayload;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
@@ -26,17 +25,24 @@ public final class ServerPlotSaleHandler {
 
     public static void handle(RequestPlotSalePayload payload, IPayloadContext context) {
         ServerPlayer player = (ServerPlayer) context.player();
-        IColony colony = IColonyManager.getInstance().getIColonyByOwner(player.serverLevel(), player);
-        if (colony == null) {
-            return;
-        }
+        MineColoniesCityContextResolver.INSTANCE.ownedCityOf(player).ifPresent(cityContext -> {
+            PlotId targetPlot = new PlotId(cityContext.cityId(), payload.plotDx(), payload.plotDz());
+            PlotManager.SaleResult result = PlotManager.sell(player.getServer(), cityContext.cityId(), targetPlot);
+            player.sendSystemMessage(Component.translatable(messageKeyFor(result)));
+            PacketDistributor.sendToPlayer(player, PlotsCommand.buildSnapshotFor(player.getServer(), cityContext));
+        });
+    }
 
-        CityId cityId = new CityId(colony.getDimension(), colony.getID());
-        PlotId targetPlot = new PlotId(cityId, payload.plotDx(), payload.plotDz());
-
-        PlotManager.sell(player.getServer(), cityId, targetPlot);
-
-        PlotsCommand.buildSnapshotFor(player.getServer(), colony)
-                .ifPresent(snapshot -> PacketDistributor.sendToPlayer(player, snapshot));
+    private static String messageKeyFor(PlotManager.SaleResult result) {
+        return switch (result) {
+            case SUCCESS -> "urbanexpansion.land.sell.successShort";
+            case NOT_OWNED -> "urbanexpansion.land.sell.notOwned";
+            case CANNOT_SELL_STARTING_PLOT -> "urbanexpansion.land.sell.cannotSellStartingPlot";
+            case WOULD_DISCONNECT_CITY -> "urbanexpansion.land.sell.wouldDisconnectCity";
+            case PROTECTED_BUILDING -> "urbanexpansion.land.sell.protectedBuilding";
+            case PROTECTED_WORK_ORDER -> "urbanexpansion.land.sell.protectedWorkOrder";
+            case RELEASE_FAILED -> "urbanexpansion.land.sell.releaseFailed";
+            case CITY_NOT_FOUND -> "urbanexpansion.land.sell.cityNotFound";
+        };
     }
 }
