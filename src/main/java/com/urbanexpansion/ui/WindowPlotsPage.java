@@ -239,6 +239,7 @@ public class WindowPlotsPage extends AbstractBuildingWindow<BuildingTownHall.Vie
     private final MapViewport viewport;
     private final CityMapState mapState;
     private CityMapController mapController;
+    private boolean saleConfirmationArmed;
 
     /** Relative Plot-Rasterkoordinaten (dx/dz zum Rathaus-Plot) — rein client-seitige Auswahl,
      * bewusst KEIN {@code com.urbanexpansion.land.PlotId} (der trägt eine {@code CityId}, ein
@@ -929,9 +930,18 @@ public class WindowPlotsPage extends AbstractBuildingWindow<BuildingTownHall.Vie
                 priceText.setText(regular("urbanexpansion.ui.plots.detail.priceValue", ownedPlot.sellPrice()));
                 startingHint.setVisible(false);
                 confirmButton.setVisible(true);
-                confirmButton.setText(bold("urbanexpansion.ui.plots.detail.sellButton"));
-                confirmButton.setHandler(ignored -> PacketDistributor.sendToServer(
-                        new RequestPlotSalePayload(selected.dx(), selected.dz())));
+                confirmButton.setText(bold(saleConfirmationArmed
+                        ? "urbanexpansion.ui.plots.detail.confirmSaleButton"
+                        : "urbanexpansion.ui.plots.detail.sellButton"));
+                confirmButton.setHandler(ignored -> {
+                    if (!saleConfirmationArmed) {
+                        saleConfirmationArmed = true;
+                        renderDetailPanel();
+                        return;
+                    }
+                    saleConfirmationArmed = false;
+                    PacketDistributor.sendToServer(new RequestPlotSalePayload(selected.dx(), selected.dz()));
+                });
             } else {
                 priceText.setVisible(false);
                 startingHint.setVisible(true);

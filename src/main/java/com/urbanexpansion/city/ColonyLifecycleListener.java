@@ -4,6 +4,7 @@ import com.minecolonies.api.IMinecoloniesAPI;
 import com.minecolonies.api.colony.IColony;
 import com.minecolonies.api.eventbus.events.colony.ColonyCreatedModEvent;
 import com.minecolonies.api.eventbus.events.colony.ColonyDeletedModEvent;
+import com.minecolonies.api.eventbus.events.colony.ColonyNameChangedModEvent;
 import com.urbanexpansion.events.CityFoundedEvent;
 import com.urbanexpansion.land.LandManager;
 import com.urbanexpansion.land.MineColoniesClaimSync;
@@ -33,6 +34,7 @@ public final class ColonyLifecycleListener {
     public static void register() {
         IMinecoloniesAPI.getInstance().getEventBus().subscribe(ColonyCreatedModEvent.class, ColonyLifecycleListener::onColonyCreated);
         IMinecoloniesAPI.getInstance().getEventBus().subscribe(ColonyDeletedModEvent.class, ColonyLifecycleListener::onColonyDeleted);
+        IMinecoloniesAPI.getInstance().getEventBus().subscribe(ColonyNameChangedModEvent.class, ColonyLifecycleListener::onColonyNameChanged);
     }
 
     private static void onColonyCreated(ColonyCreatedModEvent event) {
@@ -77,6 +79,12 @@ public final class ColonyLifecycleListener {
         LandManager.releaseAll(server, id);
         PlotManager.releaseAll(server, id);
         CityManager.remove(server, id);
+    }
+
+    private static void onColonyNameChanged(ColonyNameChangedModEvent event) {
+        IColony colony = event.getColony();
+        CityId id = new CityId(colony.getDimension(), colony.getID());
+        CityManager.updateName(server(colony), id, colony.getName());
     }
 
     private static MinecraftServer server(IColony colony) {
