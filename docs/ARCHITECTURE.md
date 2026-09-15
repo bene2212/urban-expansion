@@ -1,7 +1,7 @@
 # Architektur und Bestandsaufnahme
 
 Stand: 15. September 2026  
-Sprintbezug: **Phase A, Aufgabe 1 – Vollständige Projektanalyse**
+Sprintbezug: **Phase A, Aufgaben 1–2 – Bestandsaufnahme und MineColonies-Integrationsaudit**
 
 ## 1. Zweck und Systemgrenze
 
@@ -103,8 +103,14 @@ nicht neue Datenmodelle duplizieren.
 
 Work Orders/Builder-Fortschritt, Residenzen/Wohnplätze, Citizen-Skills, detaillierte Jobs,
 Gebäude-Arbeiter-/Bewohnerdetails sowie MineColonies-Permissions jenseits der Owner-Auflösung sind
-in der aktuellen Verwaltungsansicht noch nicht angebunden. Diese Punkte gehören in Aufgabe 2 und
-die späteren Management-Aufgaben, nicht in eine neue eigene Datenbank.
+in der aktuellen Verwaltungsansicht noch nicht angebunden. Diese Punkte wurden in Aufgabe 2 gegen
+die API geprüft; ihre Umsetzung gehört in die späteren Management-Aufgaben, nicht in eine neue
+eigene Datenbank.
+
+Die vollständige Klassifikation einschließlich Jobs, Residenzen, Builder, Work Orders und
+Berechtigungen steht in [`MINECOLONIES_INTEGRATION_AUDIT.md`](MINECOLONIES_INTEGRATION_AUDIT.md).
+Als kleine sichere Korrektur synchronisiert ein öffentliches MineColonies-Namensereignis nun den
+persistierten Anzeigenamen; autoritative Abfragen bleiben bei MineColonies.
 
 ## 6. Datenmodell und Persistenz
 
@@ -239,7 +245,8 @@ nicht, dass die unten dokumentierten Schulden erledigt sind.
 1. **P0 – Verkauf mit Gebäuden:** `PlotManager.sell` gibt Chunks frei, ohne MineColonies-Gebäude
    auf dem Zielplot zu sperren. Vor Aufgabe 6 ist Verkauf nicht robust fertig.
 2. **P0 – Berechtigungsmodell:** Owner-Auflösung ist sicher, aber nicht deckungsgleich mit den
-   MineColonies-Rängen/Aktionsrechten. Aufgabe 2 muss die öffentliche Permission-API bestimmen.
+   MineColonies-Rängen/Aktionsrechten. Der Audit bestätigt `IPermissions` als öffentliche API;
+   Aufgabe 3/34 muss daraus eine zentrale, ausdrücklich definierte Urban-Expansion-Policy bilden.
 3. **P1 – Keine Bestandsmigration:** Vor Installation bestehende Kolonien erhalten keine `City`;
    Alt-Chunkkäufe werden nicht automatisch in das neue Raster gruppiert.
 4. **P1 – Mehrstufige Mutationen:** Kasse, Plotdaten, Chunkdaten und MineColonies-Claims besitzen
@@ -264,16 +271,14 @@ nicht, dass die unten dokumentierten Schulden erledigt sind.
 
 ## 13. Empfohlene Reihenfolge ab hier
 
-Diese Bestandsaufnahme schließt ausschließlich Sprint-Aufgabe 1 ab. Der nächste Schritt ist
-**Aufgabe 2 – MineColonies Integration Audit**:
+Bestandsaufnahme und Integrationsaudit schließen Sprint-Aufgaben 1 und 2 ab. Der nächste Schritt
+ist **Aufgabe 3 – Gemeinsame City-Daten-Schicht**:
 
-1. verwendete MineColonies-API je Domäne gegen Colony, Citizen, Building, Work Orders, Jobs,
-   Residences, Builder und Permissions prüfen,
-2. jede aktuelle Integration als „korrekt“, „auf API/Adapter umzustellen“ oder „mod-eigen“
-   klassifizieren,
-3. nur kleine, sichere Integrationskorrekturen vornehmen,
-4. Build und Tests erneut ausführen,
-5. erst danach Aufgabe 3 beginnen.
+1. Colony-Kontext und Owner-only-Berechtigungsauflösung zunächst ohne Verhaltenslockerung bündeln,
+2. gemeinsame read-only Live-Abfragen für Buch und spätere Oberflächen definieren,
+3. keine Citizens, Buildings oder Work Orders persistieren oder duplizieren,
+4. bestehende UIs schrittweise auf den Adapter umstellen,
+5. nach der Umstellung Build und Tests erneut ausführen.
 
 Große Refactorings, Zonen, neue 3D-Funktionen oder Management-Ansichten werden in diesem Schritt
 bewusst nicht vorgezogen.
