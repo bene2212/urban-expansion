@@ -1,8 +1,6 @@
 package com.urbanexpansion.ui;
 
-import com.minecolonies.api.colony.IColony;
-import com.minecolonies.api.colony.IColonyManager;
-import com.urbanexpansion.city.CityId;
+import com.urbanexpansion.city.MineColoniesCityContextResolver;
 import com.urbanexpansion.land.PlotId;
 import com.urbanexpansion.land.PlotManager;
 import com.urbanexpansion.network.PlotsPayload;
@@ -26,17 +24,10 @@ public final class ServerLandPurchaseHandler {
 
     public static void handle(RequestLandPurchasePayload payload, IPayloadContext context) {
         ServerPlayer player = (ServerPlayer) context.player();
-        IColony colony = IColonyManager.getInstance().getIColonyByOwner(player.serverLevel(), player);
-        if (colony == null) {
-            return;
-        }
-
-        CityId cityId = new CityId(colony.getDimension(), colony.getID());
-        PlotId targetPlot = new PlotId(cityId, payload.plotDx(), payload.plotDz());
-
-        PlotManager.purchase(player.getServer(), cityId, targetPlot);
-
-        PlotsCommand.buildSnapshotFor(player.getServer(), colony)
-                .ifPresent(snapshot -> PacketDistributor.sendToPlayer(player, snapshot));
+        MineColoniesCityContextResolver.INSTANCE.ownedCityOf(player).ifPresent(cityContext -> {
+            PlotId targetPlot = new PlotId(cityContext.cityId(), payload.plotDx(), payload.plotDz());
+            PlotManager.purchase(player.getServer(), cityContext.cityId(), targetPlot);
+            PacketDistributor.sendToPlayer(player, PlotsCommand.buildSnapshotFor(player.getServer(), cityContext));
+        });
     }
 }

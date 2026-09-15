@@ -55,7 +55,8 @@ public final class PlotManager {
         NOT_ADJACENT,
         LIMIT_REACHED,
         INSUFFICIENT_FUNDS,
-        CITY_NOT_FOUND
+        CITY_NOT_FOUND,
+        CITY_MISMATCH
     }
 
     /**
@@ -66,7 +67,8 @@ public final class PlotManager {
         NOT_OWNED,
         CANNOT_SELL_STARTING_PLOT,
         WOULD_DISCONNECT_CITY,
-        CITY_NOT_FOUND
+        CITY_NOT_FOUND,
+        CITY_MISMATCH
     }
 
     public static Optional<PlotStatus> statusOf(MinecraftServer server, PlotId plotId) {
@@ -189,7 +191,8 @@ public final class PlotManager {
      */
     public static int effectiveMaxPlots(int baseMaxPlots, int townHallLevel, int bonusPlotsPerLevel) {
         int bonusLevels = Math.max(0, townHallLevel - 1);
-        return baseMaxPlots + bonusLevels * bonusPlotsPerLevel;
+        long result = (long) baseMaxPlots + (long) bonusLevels * bonusPlotsPerLevel;
+        return (int) Math.min(Integer.MAX_VALUE, result);
     }
 
     /**
@@ -381,6 +384,10 @@ public final class PlotManager {
      * und postet ein einzelnes {@link PlotClaimedEvent} (statt eines Events je Chunk).
      */
     public static PurchaseResult purchase(MinecraftServer server, CityId cityId, PlotId plotId) {
+        if (!plotId.belongsTo(cityId)) {
+            return PurchaseResult.CITY_MISMATCH;
+        }
+
         Optional<City> city = CityManager.byId(server, cityId);
         if (city.isEmpty()) {
             return PurchaseResult.CITY_NOT_FOUND;
@@ -526,6 +533,10 @@ public final class PlotManager {
      * Rathaus-Plot trennen würden (siehe {@link #wouldDisconnectCity}).
      */
     public static SaleResult sell(MinecraftServer server, CityId cityId, PlotId plotId) {
+        if (!plotId.belongsTo(cityId)) {
+            return SaleResult.CITY_MISMATCH;
+        }
+
         Optional<City> city = CityManager.byId(server, cityId);
         if (city.isEmpty()) {
             return SaleResult.CITY_NOT_FOUND;

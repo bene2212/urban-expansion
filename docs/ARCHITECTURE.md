@@ -1,7 +1,7 @@
 # Architektur und Bestandsaufnahme
 
 Stand: 15. September 2026  
-Sprintbezug: **Phase A, Aufgabe 1 – Vollständige Projektanalyse**
+Sprintbezug: **Phase A und Phase B/Aufgabe 4 – Architektur und Grundstücksaudit**
 
 ## 1. Zweck und Systemgrenze
 
@@ -65,7 +65,7 @@ Event-Bus; mit „eigenem Event-System“ ist derzeit die Menge mod-eigener NeoF
 
 | Package | Verantwortung | Zentrale Klassen | Abhängigkeiten/Anmerkungen |
 |---|---|---|---|
-| `city` | 1:1-Erweiterung einer Kolonie, Gründung/Löschung | `City`, `CityId`, `CityManager`, `ColonyLifecycleListener` | MineColonies Colony API, `land` beim Lebenszyklus |
+| `city` | 1:1-Erweiterung einer Kolonie, Gründung/Löschung und gemeinsamer Serverkontext | `City`, `CityId`, `CityManager`, `CityContextResolver`, `ColonyLifecycleListener` | MineColonies Colony API, `land` beim Lebenszyklus |
 | `land` | Plot-Domäne, Chunk-Unterbau, Preis/Land Value, Claim-Sync | `PlotManager`, `LandManager`, `LandValueCalculator`, `MineColoniesClaimSync` | nutzt `city`, `economy`, `infrastructure`; stärkster Integrationsknoten |
 | `economy` | alleiniger validierter Zugriff auf die Stadtkasse, Steuern | `EconomyManager`, `TaxManager` | MineColonies liefert Bürger- und Gebäude-Bemessungsdaten |
 | `finance` | Kredit und periodische Zinsen | `LoanManager` | Geldfluss ausschließlich über `EconomyManager` |
@@ -79,8 +79,10 @@ Event-Bus; mit „eigenem Event-System“ ist derzeit die Menge mod-eigener NeoF
 
 Die Packages sind fachlich sinnvoll geschnitten, aber nicht unabhängig: insbesondere `land` hängt
 an mehreren Domänen, während `ui.PlotsCommand` Daten aus Stadt, Land, Infrastruktur, Welt und
-MineColonies direkt aggregiert. Aufgabe 3 sollte hierfür einen schmalen Read-Service einführen,
-nicht neue Datenmodelle duplizieren.
+MineColonies direkt aggregiert. `CityContextResolver` bündelt nun die serverautoritativ geprüfte
+Colony-/City-Zuordnung für Buch, Netzwerkaktionen und spätere Oberflächen. Die fachlichen
+Snapshots bleiben absichtlich in ihren jeweiligen Aggregatoren; es wurde keine zweite Kopie der
+MineColonies-Domänendaten eingeführt.
 
 ## 5. MineColonies-Integration (Ist-Zustand)
 
@@ -103,8 +105,14 @@ nicht neue Datenmodelle duplizieren.
 
 Work Orders/Builder-Fortschritt, Residenzen/Wohnplätze, Citizen-Skills, detaillierte Jobs,
 Gebäude-Arbeiter-/Bewohnerdetails sowie MineColonies-Permissions jenseits der Owner-Auflösung sind
-in der aktuellen Verwaltungsansicht noch nicht angebunden. Diese Punkte gehören in Aufgabe 2 und
-die späteren Management-Aufgaben, nicht in eine neue eigene Datenbank.
+in der aktuellen Verwaltungsansicht noch nicht angebunden. Diese Punkte wurden in Aufgabe 2 gegen
+die API geprüft; ihre Umsetzung gehört in die späteren Management-Aufgaben, nicht in eine neue
+eigene Datenbank.
+
+Die vollständige Klassifikation einschließlich Jobs, Residenzen, Builder, Work Orders und
+Berechtigungen steht in [`MINECOLONIES_INTEGRATION_AUDIT.md`](MINECOLONIES_INTEGRATION_AUDIT.md).
+Als kleine sichere Korrektur synchronisiert ein öffentliches MineColonies-Namensereignis nun den
+persistierten Anzeigenamen; autoritative Abfragen bleiben bei MineColonies.
 
 ## 6. Datenmodell und Persistenz
 
@@ -150,6 +158,12 @@ Der Kauf prüft den Zustand unmittelbar vor der Buchung erneut. Der Verkauf verh
 Startplot-Verkauf und eine Trennung der Stadt, prüft aber **noch nicht**, ob MineColonies-Gebäude
 oder andere schützenswerte Strukturen auf dem Plot liegen. Aufgabe 6 muss diese Lücke vor einem
 vollwertigen Verkauf schließen.
+
+Der vollständige Datenmodell-, Persistenz-, Netzwerk- und GUI-Audit steht in
+[`PLOT_SYSTEM_AUDIT.md`](PLOT_SYSTEM_AUDIT.md). Dabei wurden insbesondere die fehlende atomare
+Mutation, nicht erzwungene Config-Rasterinvarianten und fehlendes Action-Feedback bestätigt. Als
+sichere Korrekturen lehnt die öffentliche Fassade nun abweichende City-/Plot-Identitäten vor jeder
+Mutation ab und schützt die Plotlimitberechnung gegen Integer-Überlauf.
 
 ## 8. Netzwerk und Berechtigungen
 
@@ -239,7 +253,8 @@ nicht, dass die unten dokumentierten Schulden erledigt sind.
 1. **P0 – Verkauf mit Gebäuden:** `PlotManager.sell` gibt Chunks frei, ohne MineColonies-Gebäude
    auf dem Zielplot zu sperren. Vor Aufgabe 6 ist Verkauf nicht robust fertig.
 2. **P0 – Berechtigungsmodell:** Owner-Auflösung ist sicher, aber nicht deckungsgleich mit den
-   MineColonies-Rängen/Aktionsrechten. Aufgabe 2 muss die öffentliche Permission-API bestimmen.
+   MineColonies-Rängen/Aktionsrechten. Der Audit bestätigt `IPermissions` als öffentliche API;
+   Aufgabe 3/34 muss daraus eine zentrale, ausdrücklich definierte Urban-Expansion-Policy bilden.
 3. **P1 – Keine Bestandsmigration:** Vor Installation bestehende Kolonien erhalten keine `City`;
    Alt-Chunkkäufe werden nicht automatisch in das neue Raster gruppiert.
 4. **P1 – Mehrstufige Mutationen:** Kasse, Plotdaten, Chunkdaten und MineColonies-Claims besitzen
@@ -250,9 +265,10 @@ nicht, dass die unten dokumentierten Schulden erledigt sind.
 6. **P1 – Teure Snapshot-Erzeugung:** `PlotsCommand` liest Terrain, Biom, Höhe, Features und Land
    Value synchron bei jeder Anfrage/Aktion. Pixelbudget schützt die Payload, aber nicht alle
    Chunkloads/CPU-Kosten.
-7. **P1 – Verstreute MineColonies-Reads:** Dashboard, Plots, Tick-Manager und Services fragen
-   Colony/Citizens/Buildings direkt ab. Ein read-only Adapter in Aufgabe 3 kann Semantik und
-   Nullbehandlung vereinheitlichen, ohne Daten zu spiegeln.
+7. **P1 – Verstreute fachliche MineColonies-Reads:** Die gemeinsame Kontextauflösung ist zentral,
+   Dashboard, Plots und Tick-Manager lesen ihre jeweils benötigten Citizens/Buildings aber noch
+   direkt. Weitere View-Model-Adapter erst bei echter Wiederverwendung in den Management-Aufgaben
+   ergänzen, ohne Daten zu spiegeln.
 8. **P2 – Client/Server-Klassen im selben Package:** Dist-Guards funktionieren, die physische
    Trennung ist jedoch leicht versehentlich zu verletzen.
 9. **P2 – Fehlendes Action-Feedback:** Netzwerkhandler verwerfen Service-Ergebnisse; UI kann den
@@ -264,16 +280,14 @@ nicht, dass die unten dokumentierten Schulden erledigt sind.
 
 ## 13. Empfohlene Reihenfolge ab hier
 
-Diese Bestandsaufnahme schließt ausschließlich Sprint-Aufgabe 1 ab. Der nächste Schritt ist
-**Aufgabe 2 – MineColonies Integration Audit**:
+Phase A sowie der Grundstücksaudit aus Aufgabe 4 sind abgeschlossen. Der nächste Schritt ist
+**Aufgabe 5 – Grundstückskauf robust fertigstellen**:
 
-1. verwendete MineColonies-API je Domäne gegen Colony, Citizen, Building, Work Orders, Jobs,
-   Residences, Builder und Permissions prüfen,
-2. jede aktuelle Integration als „korrekt“, „auf API/Adapter umzustellen“ oder „mod-eigen“
-   klassifizieren,
-3. nur kleine, sichere Integrationskorrekturen vornehmen,
-4. Build und Tests erneut ausführen,
-5. erst danach Aufgabe 3 beginnen.
+1. alle Plot-, Chunk- und Claim-Voraussetzungen vor der Kassenbuchung prüfen,
+2. Preisberechnung gegen numerischen Überlauf absichern,
+3. einen Kompensationspfad für Fehler nach der Abbuchung definieren,
+4. Startgebiets-/Plotgrößen-Invarianten migrationssicher festlegen,
+5. strukturierte Kaufresultate bis zur UI transportieren.
 
 Große Refactorings, Zonen, neue 3D-Funktionen oder Management-Ansichten werden in diesem Schritt
 bewusst nicht vorgezogen.

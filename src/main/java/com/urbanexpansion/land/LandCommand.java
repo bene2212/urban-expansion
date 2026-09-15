@@ -150,6 +150,7 @@ public final class LandCommand {
             case LIMIT_REACHED -> "urbanexpansion.land.buy.limitReached";
             case INSUFFICIENT_FUNDS -> "urbanexpansion.land.buy.insufficientFunds";
             case CITY_NOT_FOUND -> "urbanexpansion.land.buy.cityNotFound";
+            case CITY_MISMATCH -> "urbanexpansion.land.buy.cityNotFound";
             case SUCCESS -> throw new IllegalArgumentException("SUCCESS has no failure message");
         };
     }
@@ -160,6 +161,7 @@ public final class LandCommand {
             case CANNOT_SELL_STARTING_PLOT -> "urbanexpansion.land.sell.cannotSellStartingPlot";
             case WOULD_DISCONNECT_CITY -> "urbanexpansion.land.sell.wouldDisconnectCity";
             case CITY_NOT_FOUND -> "urbanexpansion.land.sell.cityNotFound";
+            case CITY_MISMATCH -> "urbanexpansion.land.sell.cityNotFound";
             case SUCCESS -> throw new IllegalArgumentException("SUCCESS has no failure message");
         };
     }
