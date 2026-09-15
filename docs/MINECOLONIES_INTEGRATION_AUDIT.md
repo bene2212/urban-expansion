@@ -106,9 +106,23 @@ MineColonies als autoritative Quelle zu ersetzen.
 * kein Umbau des Claim-Adapters, solange MineColonies' öffentliche Manager-Signatur die konkrete
   `Colony`-Instanz für neue Claim-Daten verlangt.
 
-## 6. Nächster Schritt
+## 6. Gemeinsame Kontextschicht (Aufgabe 3)
 
-Aufgabe 2 ist mit Audit, kleiner Korrektur sowie Build-/Testprüfung abgeschlossen. Aufgabe 3 soll einen
-schmalen serverseitigen Read-/Context-Adapter schaffen, der Colony-Auflösung, defensive
-Nullbehandlung und gemeinsame Live-Abfragen für Buch, Computer und später Tablet bündelt. Er darf
-nur View-Daten ableiten und keine MineColonies-Domänendaten persistieren.
+`CityContextResolver` und seine MineColonies-Implementierung bündeln nun die serverseitige
+Owner-Colony-Auflösung, die Zuordnung zum persistenten `City`-Datensatz und die defensive
+Behandlung fehlender Datensätze. `CityContext` prüft beim Erzeugen, dass Dimension und Colony-ID
+beider Seiten übereinstimmen. Dashboard, Grundstücksbuch und deren mutierende Netzwerkaktionen
+verwenden diesen Kontext und vertrauen weiterhin keiner vom Client gelieferten Colony-ID.
+
+Die Snapshot-Builder bleiben die gemeinsame read-only Datenquelle für Command, Rathausbuch und
+spätere Oberflächen. Sie erhalten entweder den bereits geprüften Kontext oder lösen eine
+serverseitig bekannte `IColony` über denselben Resolver auf. Citizens, Buildings und Work Orders
+werden nicht im Kontext gespeichert. Spezifische, wiederverwendbare View-Model-Adapter werden
+erst mit den dazugehörigen Management-Aufgaben ergänzt.
+
+## 7. Nächster Schritt
+
+Mit Aufgabe 3 ist Phase A abgeschlossen. Als Nächstes folgt Aufgabe 4, der Audit des bestehenden
+Grundstückssystems. Dabei werden Datenmodell, Besitz, Koordinaten, Preise, Persistenz,
+Claim-Synchronisierung, Netzwerk und GUI-Anbindung gemeinsam geprüft, bevor Aufgabe 5 den Kaufpfad
+robust fertigstellt.

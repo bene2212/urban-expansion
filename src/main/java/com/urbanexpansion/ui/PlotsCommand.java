@@ -1,12 +1,12 @@
 package com.urbanexpansion.ui;
 
 import com.minecolonies.api.colony.IColony;
-import com.minecolonies.api.colony.IColonyManager;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.urbanexpansion.city.City;
+import com.urbanexpansion.city.CityContext;
 import com.urbanexpansion.city.CityId;
-import com.urbanexpansion.city.CityManager;
+import com.urbanexpansion.city.MineColoniesCityContextResolver;
 import com.urbanexpansion.config.CommonConfig;
 import com.urbanexpansion.infrastructure.SupplyCalculator;
 import com.urbanexpansion.land.ChunkKey;
@@ -101,15 +101,13 @@ public final class PlotsCommand {
     private static int open(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         CommandSourceStack source = context.getSource();
         ServerPlayer player = source.getPlayerOrException();
-        ServerLevel level = source.getLevel();
-
-        IColony colony = IColonyManager.getInstance().getIColonyByOwner(level, player);
-        if (colony == null) {
+        Optional<IColony> colony = MineColoniesCityContextResolver.INSTANCE.ownedColonyOf(player);
+        if (colony.isEmpty()) {
             source.sendFailure(Component.translatable("urbanexpansion.land.noColony"));
             return 0;
         }
 
-        Optional<PlotsPayload> payload = buildSnapshotFor(source.getServer(), colony);
+        Optional<PlotsPayload> payload = buildSnapshotFor(source.getServer(), colony.get());
         if (payload.isEmpty()) {
             source.sendFailure(Component.translatable("urbanexpansion.economy.treasury.cityNotFound"));
             return 0;
@@ -124,12 +122,15 @@ public final class PlotsCommand {
      * existiert.
      */
     static Optional<PlotsPayload> buildSnapshotFor(MinecraftServer server, IColony colony) {
-        CityId cityId = new CityId(colony.getDimension(), colony.getID());
-        Optional<City> city = CityManager.byId(server, cityId);
-        if (city.isEmpty()) {
-            return Optional.empty();
-        }
-        return Optional.of(buildPayload(server, cityId, city.get(), colony));
+        return MineColoniesCityContextResolver.INSTANCE.contextFor(server, colony)
+                .map(context -> buildSnapshotFor(server, context));
+    }
+
+    /**
+     * Baut den Grundstückskarten-Snapshot aus einem bereits geprüften gemeinsamen Kontext.
+     */
+    static PlotsPayload buildSnapshotFor(MinecraftServer server, CityContext context) {
+        return buildPayload(server, context.cityId(), context.city(), context.colony());
     }
 
     private static PlotsPayload buildPayload(MinecraftServer server, CityId cityId, City city, IColony colony) {

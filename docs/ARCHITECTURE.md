@@ -1,7 +1,7 @@
 # Architektur und Bestandsaufnahme
 
 Stand: 15. September 2026  
-Sprintbezug: **Phase A, Aufgaben 1–2 – Bestandsaufnahme und MineColonies-Integrationsaudit**
+Sprintbezug: **Phase A, Aufgaben 1–3 – Architektur und gemeinsame City-Datenschicht**
 
 ## 1. Zweck und Systemgrenze
 
@@ -65,7 +65,7 @@ Event-Bus; mit „eigenem Event-System“ ist derzeit die Menge mod-eigener NeoF
 
 | Package | Verantwortung | Zentrale Klassen | Abhängigkeiten/Anmerkungen |
 |---|---|---|---|
-| `city` | 1:1-Erweiterung einer Kolonie, Gründung/Löschung | `City`, `CityId`, `CityManager`, `ColonyLifecycleListener` | MineColonies Colony API, `land` beim Lebenszyklus |
+| `city` | 1:1-Erweiterung einer Kolonie, Gründung/Löschung und gemeinsamer Serverkontext | `City`, `CityId`, `CityManager`, `CityContextResolver`, `ColonyLifecycleListener` | MineColonies Colony API, `land` beim Lebenszyklus |
 | `land` | Plot-Domäne, Chunk-Unterbau, Preis/Land Value, Claim-Sync | `PlotManager`, `LandManager`, `LandValueCalculator`, `MineColoniesClaimSync` | nutzt `city`, `economy`, `infrastructure`; stärkster Integrationsknoten |
 | `economy` | alleiniger validierter Zugriff auf die Stadtkasse, Steuern | `EconomyManager`, `TaxManager` | MineColonies liefert Bürger- und Gebäude-Bemessungsdaten |
 | `finance` | Kredit und periodische Zinsen | `LoanManager` | Geldfluss ausschließlich über `EconomyManager` |
@@ -79,8 +79,10 @@ Event-Bus; mit „eigenem Event-System“ ist derzeit die Menge mod-eigener NeoF
 
 Die Packages sind fachlich sinnvoll geschnitten, aber nicht unabhängig: insbesondere `land` hängt
 an mehreren Domänen, während `ui.PlotsCommand` Daten aus Stadt, Land, Infrastruktur, Welt und
-MineColonies direkt aggregiert. Aufgabe 3 sollte hierfür einen schmalen Read-Service einführen,
-nicht neue Datenmodelle duplizieren.
+MineColonies direkt aggregiert. `CityContextResolver` bündelt nun die serverautoritativ geprüfte
+Colony-/City-Zuordnung für Buch, Netzwerkaktionen und spätere Oberflächen. Die fachlichen
+Snapshots bleiben absichtlich in ihren jeweiligen Aggregatoren; es wurde keine zweite Kopie der
+MineColonies-Domänendaten eingeführt.
 
 ## 5. MineColonies-Integration (Ist-Zustand)
 
@@ -257,9 +259,10 @@ nicht, dass die unten dokumentierten Schulden erledigt sind.
 6. **P1 – Teure Snapshot-Erzeugung:** `PlotsCommand` liest Terrain, Biom, Höhe, Features und Land
    Value synchron bei jeder Anfrage/Aktion. Pixelbudget schützt die Payload, aber nicht alle
    Chunkloads/CPU-Kosten.
-7. **P1 – Verstreute MineColonies-Reads:** Dashboard, Plots, Tick-Manager und Services fragen
-   Colony/Citizens/Buildings direkt ab. Ein read-only Adapter in Aufgabe 3 kann Semantik und
-   Nullbehandlung vereinheitlichen, ohne Daten zu spiegeln.
+7. **P1 – Verstreute fachliche MineColonies-Reads:** Die gemeinsame Kontextauflösung ist zentral,
+   Dashboard, Plots und Tick-Manager lesen ihre jeweils benötigten Citizens/Buildings aber noch
+   direkt. Weitere View-Model-Adapter erst bei echter Wiederverwendung in den Management-Aufgaben
+   ergänzen, ohne Daten zu spiegeln.
 8. **P2 – Client/Server-Klassen im selben Package:** Dist-Guards funktionieren, die physische
    Trennung ist jedoch leicht versehentlich zu verletzen.
 9. **P2 – Fehlendes Action-Feedback:** Netzwerkhandler verwerfen Service-Ergebnisse; UI kann den
@@ -271,14 +274,14 @@ nicht, dass die unten dokumentierten Schulden erledigt sind.
 
 ## 13. Empfohlene Reihenfolge ab hier
 
-Bestandsaufnahme und Integrationsaudit schließen Sprint-Aufgaben 1 und 2 ab. Der nächste Schritt
-ist **Aufgabe 3 – Gemeinsame City-Daten-Schicht**:
+Phase A mit den Sprint-Aufgaben 1 bis 3 ist abgeschlossen. Der nächste Schritt ist
+**Aufgabe 4 – Bestehendes Grundstückssystem auditieren**:
 
-1. Colony-Kontext und Owner-only-Berechtigungsauflösung zunächst ohne Verhaltenslockerung bündeln,
-2. gemeinsame read-only Live-Abfragen für Buch und spätere Oberflächen definieren,
-3. keine Citizens, Buildings oder Work Orders persistieren oder duplizieren,
-4. bestehende UIs schrittweise auf den Adapter umstellen,
-5. nach der Umstellung Build und Tests erneut ausführen.
+1. Datenmodell und Plot-/Chunk-Koordinaten gegen die Projektregeln prüfen,
+2. Besitz, Preise und Colony-Zuordnung über alle Kaufpfade vergleichen,
+3. Persistenz und Claim-Synchronisierung auf Inkonsistenzen untersuchen,
+4. Netzwerk-Snapshots und GUI-Anbindung nachvollziehen,
+5. nur kleine sichere Korrekturen durchführen und größere Probleme für Aufgabe 5/6 abgrenzen.
 
 Große Refactorings, Zonen, neue 3D-Funktionen oder Management-Ansichten werden in diesem Schritt
 bewusst nicht vorgezogen.
